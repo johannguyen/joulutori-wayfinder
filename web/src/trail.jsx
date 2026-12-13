@@ -163,7 +163,7 @@ function Game(){
             journey.next.mystery?`Follow the last footprints, then look ${journey.next.approach} for the stall’s QR. Scan it to reveal where the trail ends.`:
             journey.next.meters+' m to the '+(next?.kind==='gate'?'gate':'stall')+' sign'}</p>
           <p className="stamp-progress">✦ {journey.index} {journey.index===1?'checkpoint':'checkpoints'} stamped</p>
-          {journey.gift&&<div className="gift" role="status"><strong>✦ {journey.gift.name}</strong><p>Demo prize code: <b>{journey.gift.code}</b>. No real redemption.</p></div>}
+          {journey.earned?.map(gift=><div key={gift.code} className="gift" role="status"><strong>✦ {gift.name}</strong><p>Demo prize code: <b>{gift.code}</b>. No real redemption.</p></div>)}
           {journey.complete?<><button className="gold-button" onClick={()=>replay(journey.marker)} disabled={busy}>Play again from here <span aria-hidden="true">→</span></button>
             <a className="text-link" href="/checkpoint.html?trail=start">Scan a different location</a></>:<>
             <a className="gold-button" href="/checkpoint.html?trail=next">Scan the next checkpoint <span aria-hidden="true">▦</span></a>

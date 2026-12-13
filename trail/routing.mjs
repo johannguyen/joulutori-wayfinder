@@ -7,7 +7,7 @@ export function createRoundPlanner(graph,{endpoints,lookup=fetch,pick=randomInt}
     const from=nodes.get(start);
     if(!from||!['stall','gate'].includes(from.kind))throw fail(400,'Unrecognized market sign.');
     const candidates=stalls.filter(n=>n.id!==start);
-    const distant=candidates.filter(n=>Math.hypot(n.x-from.x,n.y-from.y)>=115);
+    const distant=candidates.filter(n=>Math.hypot(n.x-from.x,n.y-from.y)>=155);
     const choices=distant.length?distant:candidates;
     if(!choices.length)throw fail(503,'No mystery stalls are available.');
     const to=choices[pick(choices.length)].id;

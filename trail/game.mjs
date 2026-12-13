@@ -16,7 +16,8 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
   const edges=new Map(graph.edges.flatMap(e=>[[e.a+':'+e.b,e],[e.b+':'+e.a,e]]));
   let state=load()??emptyState(dayKey.format(now()));
   const day=()=>dayKey.format(now());
-  const quantity=s=>Object.keys(s.gifts).length;
+  const browserGifts=(s,player)=>{const entry=s.gifts[player];return Array.isArray(entry)?entry:entry?[entry]:[];};
+  const quantity=s=>Object.keys(s.gifts).reduce((sum,id)=>sum+browserGifts(s,id).length,0);
   const left=s=>Math.max(0,cap-quantity(s));
   const liveOdds=s=>cap>0&&left(s)>0 ? Math.min(40000,Math.floor(odds*(s.carry+left(s))/cap)) : 0;
   function current(){
@@ -55,10 +56,11 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
       points:(final?leg.points.slice(0,-1):leg.points).map(id=>{const {x,y}=nodes.get(id);return {x,y};}),
       meters:leg.meters
     };
+    const earned=browserGifts(s,j.player);
     return {token:t,...(complete?{destination:j.to}:{}),marker:j.index===0?j.start:j.legs[j.index-1].checkpoint,
       position:j.index===0?j.start:j.legs[j.index-1].anchor,
       index:j.index,next:next??null,stamp:j.history[j.index-1]??null,complete,backend:j.backend,
-      gift:s.gifts[j.player]??null,replayed};
+      ...(earned.length?{earned}:{}),replayed};
   }
   function session(s,token,player){
     const j=typeof token==='string'&&tokenPattern.test(token)?s.sessions[token]:null;
@@ -94,10 +96,10 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
       if(index!==j.index||j.legs[index]?.checkpoint!==checkpoint)throw fail(409,'That isn’t the next checkpoint. Follow the revealed footsteps.');
       return update(next=>{
         const walk=session(next,token,player),seen=next.visited[player]??=[];
-        const eligible=!seen.includes(checkpoint)&&!next.gifts[player]&&liveOdds(next)>0;
+        const eligible=!seen.includes(checkpoint)&&liveOdds(next)>0;
         if(!seen.includes(checkpoint))seen.push(checkpoint);
         const win=eligible&&roll()<liveOdds(next);
-        if(win)next.gifts[player]={name:'Secret snowflake badge',code:randomBytes(5).toString('hex').toUpperCase()};
+        if(win)next.gifts[player]=[...browserGifts(next,player),{name:'Secret snowflake badge',code:randomBytes(5).toString('hex').toUpperCase()}];
         walk.history.push({checkpoint,won:win});
         walk.index++;
         return view(next,token,walk);

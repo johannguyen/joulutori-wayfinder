@@ -27,8 +27,10 @@ For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localho
 
 - The pool is not shown in the game or returned by the public game API. No minimum number of gifts is promised or reserved. There is a **hard cap of 10 demo gifts per Helsinki calendar day** across all routing modes.
 - Default odds start at **10/40,000 per eligible scan**, dropping as gifts are awarded. Unused gift slots increase the next day's odds and carry forward across quiet days. Carryover boosts odds only: it never raises the daily issuance cap. Odds cannot exceed 100% and are zero once today's cap is reached.
-- Repeat visits to a checkpoint on the same day don't roll again, and a browser can win only once that day. A host-scoped browser cookie shares eligibility across all three ports. Studio overrides: `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
+- Repeat visits to a checkpoint on the same day don't roll again; a player can win more than once at different eligible checkpoints. A host-scoped browser cookie shares eligibility across all three ports. Studio overrides: `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
 - All awards are fake. Printed codes can be copied and browser identity can be reset. A real program would need controlled markers, fraud controls, staffed redemption and organizer approval.
+
+To make wins easier to demonstrate, set `GIFT_ODDS_PER_40000=4000` in your local `.env` file for a 10% starting chance, then run `docker compose up -d --force-recreate trail`. Use `40000` for a 100% starting chance when the pool is full. The rate still falls when gifts are awarded and is never shown in the game. Remove the override to restore the default.
 
 ## Architecture and tests
 
