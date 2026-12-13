@@ -21,7 +21,6 @@ export function trailScanLink(payload, origin, mode) {
   if(ids.length!==1)return null;
   const [id]=ids;
   const isStart=stall.test(id)||gates.has(id);
-  const isCheckpoint=isStart||/^front-(?:[1-9]|[1-4][0-9]|5[0-5])$/.test(id)||['nw','ne','w','e','sw','se'].includes(id);
-  if(mode==='start'?!isStart:!isCheckpoint)return null;
+  if(!isStart)return null;
   return '/?'+new URLSearchParams({[mode==='start'?'start':'scan']:id});
 }
