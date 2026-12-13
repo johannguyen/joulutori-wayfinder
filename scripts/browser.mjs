@@ -22,7 +22,7 @@ const columns = page => page.locator('.dashboard').evaluate(el =>
 
 try {
   const desktop = await open({viewport:{width:1440,height:960}});
-  await desktop.goto(origin+'/?start=gate-kauppakatu');
+  await desktop.goto(origin+'/planner.html?start=gate-kauppakatu');
   await desktop.getByText('Start from QR link:').waitFor();
   await desktop.getByRole('button',{name:'Try a sample route'}).click();
   await desktop.getByRole('button',{name:/Quieter walk/}).waitFor();
@@ -46,7 +46,7 @@ try {
   await desktop.getByRole('button',{name:'Close QR codes'}).click();
 
   const mobile = await open({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
-  await mobile.goto(origin+'/?start=gate-stage&via=checkpoint');
+  await mobile.goto(origin+'/planner.html?start=gate-stage&via=checkpoint');
   await mobile.getByText('Start from visual checkpoint:').waitFor();
   await mobile.getByRole('combobox',{name:'Destination'}).fill('stall-34');
   await mobile.getByRole('option',{name:/Stall 34/}).tap();
@@ -62,7 +62,7 @@ try {
   const foreign=await QRCode.toBuffer('https://outside.test/?start=stall-8');
   await mobile.locator('input[type=file]').setInputFiles({name:'foreign.png',mimeType:'image/png',buffer:foreign});
   await mobile.getByText('That code does not match this Wayfinder site.').waitFor();
-  const photo=await QRCode.toBuffer(origin+'/?start=stall-8');
+  const photo=await QRCode.toBuffer(origin+'/planner.html?start=stall-8');
   await mobile.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:photo});
   await mobile.waitForURL(/start=stall-8.*via=checkpoint.*to=stall-34/);
   await mobile.getByText('Start from visual checkpoint: Stall 8').waitFor();
@@ -72,7 +72,7 @@ try {
   if(process.argv.includes('--docker-failover')) {
     const compare=await open({viewport:{width:1200,height:960}});
     await compare.addInitScript(()=>{Math.random=()=>.1;});
-    await compare.goto(origin+'/?start=gate-kauppakatu&to=stall-36');
+    await compare.goto(origin+'/planner.html?start=gate-kauppakatu&to=stall-36');
     await compare.getByText('Rust',{exact:true}).waitFor();
     try {
       execFileSync('docker',['compose','stop','rust'],{stdio:'inherit'});

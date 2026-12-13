@@ -1,8 +1,11 @@
 import jsQR from 'jsqr';
-import {checkpointLink} from './checkpoint-link.js';
+import {checkpointLink,trailScanLink} from './checkpoint-link.js';
 const get=id=>document.getElementById(id);
 const video=get('video'), status=get('status'), open=get('open'), stop=get('stop');
-const destination=new URLSearchParams(location.search).get('to');
+const query=new URLSearchParams(location.search);
+const destination=query.get('to');
+const trail=query.get('trail');
+if(!trail)get('back').href='/planner.html';
 const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
 let stream, timer, request=0;
 function close(message) {
@@ -22,7 +25,7 @@ function scan(source,w,h) {
   const rgba=ctx.getImageData(0,0,canvas.width,canvas.height);
   const match=jsQR(rgba.data,rgba.width,rgba.height,{inversionAttempts:'attemptBoth'});
   if(!match) return false;
-  const link=checkpointLink(match.data,location.origin,destination);
+  const link=trail ? trailScanLink(match.data,location.origin,trail) : checkpointLink(match.data,location.origin,destination);
   if(!link) { status.textContent='That code does not match this Wayfinder site. Use a label printed from this web address.'; return false; }
   close(); location.assign(link); return true;
 }

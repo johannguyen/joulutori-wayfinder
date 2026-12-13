@@ -42,3 +42,12 @@ FROM nginx:1.28-alpine AS compare
 COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend /src/web/dist /usr/share/nginx/html
 EXPOSE 8080
+
+FROM node:24-bookworm-slim AS trail-runtime
+WORKDIR /app
+COPY trail/ ./trail/
+COPY data/ ./data/
+RUN mkdir -p /state && chown node:node /state && node --test trail/game.test.mjs
+USER node
+EXPOSE 7993
+CMD ["node", "/app/trail/server.mjs"]
