@@ -1,99 +1,11 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#122822">
-  <title>Joulutori Wayfinder · Tampere</title>
-  <script type="module" src="/src/app.js"></script>
+  <meta name="theme-color" content="#172922">
+  <meta name="referrer" content="no-referrer">
+  <title>Secret Trail · Joulutori</title>
 </head>
-<body>
-  <a class="skip" href="#planner">Skip to route planner</a>
-  <header class="masthead">
-    <div class="shell masthead-inner">
-      <a href="/" class="wordmark">
-        <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="12" fill="#d4e4bc"/><path d="M12 30V20a4 4 0 0 1 4-4h14m-7-7 7 7-7 7" fill="none" stroke="#1b402e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="31" r="2" fill="#1b402e"/></svg>
-        <span>Joulutori <strong>Wayfinder</strong><small>Keskustori · Tampere</small></span>
-      </a>
-      <button type="button" class="outline dark" data-open-qr><span aria-hidden="true">▦</span> QR signs</button>
-    </div>
-  </header>
-  <main class="shell main">
-    <section class="intro">
-      <div>
-        <p class="eyebrow"><span class="spark" aria-hidden="true">✦</span> Digital twin demo</p>
-        <h1>Find your way<br>through Joulutori<span>.</span></h1>
-      </div>
-      <p>Scan a stall or gate sign to set your start, choose a shop, and compare the short route with a quieter walk.</p>
-    </section>
-    <div class="dashboard">
-      <section class="planner card" id="planner" aria-labelledby="planner-title">
-        <div class="card-header">
-          <div><p class="eyebrow">01 · Start walking</p><h2 id="planner-title">Plan your route</h2></div>
-          <span class="status-badge" id="data-status">Connecting</span>
-        </div>
-        <p class="start-note" id="start-note" hidden></p>
-        <form id="plan-form">
-          <div class="field">
-            <label for="origin">Start</label>
-            <div class="search-wrap"><span class="locator" aria-hidden="true"></span>
-              <input id="origin" type="text" placeholder="Search gates or stalls" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="origin-options" aria-expanded="false" autocomplete="off" disabled>
-            </div>
-            <ul id="origin-options" class="suggestions" role="listbox" aria-label="Starting points" hidden></ul>
-          </div>
-          <div class="field">
-            <label for="destination">Destination</label>
-            <div class="search-wrap"><span class="destination-marker" aria-hidden="true"></span>
-              <input id="destination" type="text" placeholder="Try stall-23 or a shop name" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="destination-options" aria-expanded="false" autocomplete="off" disabled>
-            </div>
-            <ul id="destination-options" class="suggestions" role="listbox" aria-label="Shops" hidden></ul>
-          </div>
-          <button type="submit" class="primary" id="plan" disabled>Find a route <span aria-hidden="true">→</span></button>
-        </form>
-        <p class="hint">No GPS needed. Pick your stall or gate manually, or <a id="checkpoint-link" href="/checkpoint.html">scan a visual checkpoint</a> with your phone camera. <button id="sample-route" class="inline-action" type="button" disabled>Try a sample route</button>.</p>
-        <p class="route-status" id="route-status" role="status" hidden></p>
-        <div id="route-choices-mount"></div>
-      </section>
-      <section class="map-card card" aria-labelledby="map-title">
-        <div class="card-header map-header">
-          <div><p class="eyebrow">02 · Market map</p><h2 id="map-title">Keskustori</h2></div>
-          <span class="map-caption">Schematic · not to scale</span>
-        </div>
-        <figure class="map-frame">
-          <div id="map-mount"></div>
-          <figcaption class="map-legend"><span><i class="swatch quiet"></i>Quieter</span><span><i class="swatch short"></i>Shortest</span><span><i class="swatch crowded"></i>Busy aisle</span><span><i class="swatch pin"></i>Checkpoint</span></figcaption>
-        </figure>
-      </section>
-      <section class="navigation card" id="navigation" aria-labelledby="directions-title">
-        <div class="card-header"><div><p class="eyebrow">03 · Checkpoints</p><h2 id="directions-title">Walking directions</h2></div></div>
-        <div id="directions-mount"></div>
-      </section>
-      <section class="conditions card" aria-labelledby="conditions-title">
-        <div class="card-header"><div><p class="eyebrow">Demo controls</p><h2 id="conditions-title">Crowd conditions</h2></div><span class="map-caption">Simulated data</span></div>
-        <p class="hint">Pick a scenario to see if the recommended route changes. Auto cycles through different conditions while the page is open.</p>
-        <div class="scenarios" role="group" aria-label="Crowd scenario">
-          <button type="button" data-scenario="auto" aria-pressed="true">Auto</button>
-          <button type="button" data-scenario="west" aria-pressed="false">West busy</button>
-          <button type="button" data-scenario="east" aria-pressed="false">East busy</button>
-          <button type="button" data-scenario="calm" aria-pressed="false">Calm</button>
-        </div>
-        <div class="details-line"><span id="phase">Awaiting a route</span><span id="backend"></span></div>
-      </section>
-    </div>
-    <footer><span>Joulutori Wayfinder · Prototype</span><span>Fictional shops, simulated counts, illustrative market layout.</span></footer>
-  </main>
-
-  <dialog id="qr-dialog" aria-labelledby="qr-title">
-    <div class="dialog-header"><div><p class="eyebrow">Start point signs</p><h2 id="qr-title">Market QR codes</h2></div><button type="button" id="close-qr" class="outline" aria-label="Close QR codes">×</button></div>
-    <p>Pick a stall or gate, then scan its code with your phone camera. A scan opens the route planner with that start selected.</p>
-    <p id="loopback-note" class="route-status" hidden>These codes use the current website address. For another phone, open this app at a reachable network address before printing. Your phone cannot use this computer’s localhost address.</p>
-    <label for="qr-place">Sign location</label>
-    <select id="qr-place"></select>
-    <div class="qr-preview"><img id="qr-image" width="205" height="205" alt=""><div><h3 id="qr-name"></h3><a id="qr-url" href="/">Open this starting point</a></div></div>
-    <button type="button" class="outline" id="print-qr">Print all stall and gate signs</button>
-    <p id="qr-status" class="hint" role="status"></p>
-  </dialog>
-  <div id="route-react-root"></div>
-  <section id="print-sheet" aria-hidden="true"></section>
-</body>
+<body><div id="secret-trail"></div><script type="module" src="/src/trail.jsx"></script></body>
 </html>

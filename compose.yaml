@@ -3,17 +3,26 @@ services:
     build:
       context: .
       target: rust-runtime
-    ports:
-      - "${BIND_ADDRESS:-0.0.0.0}:${RUST_PORT:-7991}:7991"
   dotnet:
     build:
       context: .
       target: dotnet-runtime
-    ports:
-      - "${BIND_ADDRESS:-0.0.0.0}:${DOTNET_PORT:-7992}:7992"
+  trail:
+    build:
+      context: .
+      target: trail-runtime
+    environment:
+      GIFT_DAILY_CAP: "${GIFT_DAILY_CAP:-10}"
+      GIFT_ODDS_PER_40000: "${GIFT_ODDS_PER_40000:-10}"
+    volumes:
+      - trail-state:/state
   compare:
     build:
       context: .
       target: compare
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7990}:8080"
+      - "${BIND_ADDRESS:-0.0.0.0}:${RUST_PORT:-7991}:7991"
+      - "${BIND_ADDRESS:-0.0.0.0}:${DOTNET_PORT:-7992}:7992"
+volumes:
+  trail-state:

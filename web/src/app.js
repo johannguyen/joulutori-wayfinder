@@ -276,7 +276,7 @@ for (const button of document.querySelectorAll('[data-scenario]')) {
 
 let qrCache = new Map();
 let qrGeneration = 0;
-const qrAddress = id => new URL('/?' + new URLSearchParams({ start: id }), location.origin).href;
+const qrAddress = id => new URL('/planner.html?' + new URLSearchParams({ start: id }), location.origin).href;
 function qrImage(id) {
   if (!qrCache.has(id)) qrCache.set(id, QRCode.toDataURL(qrAddress(id), {
     errorCorrectionLevel: 'M', margin: 4, width: 240, color: { dark: '#172c23', light: '#ffffff' },
