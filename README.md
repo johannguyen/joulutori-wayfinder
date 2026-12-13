@@ -23,13 +23,13 @@ All ports share the daily gift pool. For a phone on the same Wi-Fi, open `http:/
 
 ## Daily gifts and fairness
 
-- **At most 10 demo gifts per Helsinki calendar day.** Default chance is **10 / 40,000 = 0.025% per browser per day**, not per checkpoint. The first valid checkpoint triggers the one daily draw; a win is revealed at one checkpoint along that trail, while stock lasts. Some days fewer than ten will be revealed. Longer walks, repeated scans, or a new trail on the same browser do not improve the odds.
-- One shared coordinator serializes writes to a persistent Compose volume. Repeated submissions return existing progress rather than rolling twice. The stock and draw records reset at local midnight. `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
+- **At most 10 demo gifts per Helsinki calendar day.** The chance per eligible scan starts at **10 / 40,000 = 0.025%**. Each gift claimed reduces the next chance (9/40,000, 8/40,000, … until zero). Longer routes have more chances because they include more distinct checkpoints. Repeat scans of the same checkpoint and further scans after winning that day do not draw again. Some days fewer than ten gifts will be revealed.
+- One shared coordinator and a browser cookie (shared across the three ports on the same hostname) serialize eligibility and writes to a persistent Compose volume. Repeated submissions return existing progress rather than rolling twice. The stock and draw records reset at local midnight. `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
 - No real prizes are authorized by this demo. Printed codes can be copied, and the random browser token can be reset. A real program would need controlled physical markers, anti-abuse controls, staffed redemption, and organizer approval. Never deploy this as field navigation based on the schematic.
 
 ## Architecture and tests
 
-React/Vite runs the game and QR reader. Rust Axum and ASP.NET Core MVC calculate routes from independently simulated corridor headcounts. The game freezes the chosen route at the starting scan so a valid next marker does not move while someone is walking. A separate single-replica coordinator handles game state and the shared gift ledger; it never calculates routes. The phone decodes photos and camera frames locally. It sends only a random browser token, route IDs and scanned locations.
+React/Vite runs the game and QR reader. Rust Axum and ASP.NET Core MVC calculate routes from independently simulated corridor headcounts. The game freezes the chosen route at the starting scan so a valid next marker does not move while someone is walking. A separate single-replica coordinator handles game state and the shared gift ledger; it never calculates routes. The phone decodes photos and camera frames locally. The gift coordinator uses an anonymous browser cookie, route IDs, and scanned locations.
 
 ```sh
 node --test trail/game.test.mjs

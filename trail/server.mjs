@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFileSync,writeFileSync,renameSync,mkdirSync,unlinkSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -17,9 +18,17 @@ const game=createGame(JSON.parse(readFileSync(process.env.MARKET_FILE??'/app/dat
 });
 const methods={start:game.start,resume:game.resume,scan:game.scan};
 function json(res,status,body){if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(JSON.stringify(body));}
+function browserId(req,res){
+  const existing=(req.headers.cookie??'').match(/(?:^|;\s*)trail_browser=([a-f0-9]{32})(?:;|$)/)?.[1];
+  if(existing)return existing;
+  const id=randomBytes(16).toString('hex');
+  res.setHeader('Set-Cookie','trail_browser='+id+'; Path=/api/trail; Max-Age=86400; HttpOnly; SameSite=Lax'+
+    (req.headers['x-forwarded-proto']==='https'?'; Secure':''));
+  return id;
+}
 const server=createServer(async(req,res)=>{
   try{
-    if(req.url==='/api/trail/pool'&&req.method==='GET')return json(res,200,game.pool());
+    if(req.url==='/api/trail/pool'&&req.method==='GET'){browserId(req,res);return json(res,200,game.pool());}
     const route=/^\/api\/trail\/(start|resume|scan)$/.exec(req.url);
     if(!route||req.method!=='POST')return json(res,404,{error:'Unknown trail endpoint'});
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return json(res,415,{error:'Use application/json'});
@@ -27,7 +36,7 @@ const server=createServer(async(req,res)=>{
     for await(const part of req){bytes+=part.length;if(bytes>16000){json(res,413,{error:'Trail request too large'});return;}body+=part;}
     let input;try{input=JSON.parse(body);}catch{return json(res,400,{error:'Invalid JSON'});}
     if(!input||typeof input!=='object'||Array.isArray(input))return json(res,400,{error:'Invalid trail request'});
-    return json(res,200,methods[route[1]](input));
+    return json(res,200,methods[route[1]]({...input,player:browserId(req,res)}));
   }catch(error){if(!error.status)console.warn('Trail operation unavailable:',error.code??error.name);return json(res,error.status??503,{error:error.status?error.message:'Trail is temporarily unavailable. A failed scan is never charged or consumed.'});}
 });
 server.requestTimeout=10000;

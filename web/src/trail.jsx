@@ -4,17 +4,10 @@ import QRCode from 'qrcode';
 import {connect,validMarket,validRoute} from './api.js';
 import './trail.css';
 
-const stateKey='joulutori.trail.token', playerKey='joulutori.trail.visitor';
+const stateKey='joulutori.trail.token';
 const sessionMemory={};
 function get(key){try{return localStorage.getItem(key);}catch{return sessionMemory[key]??null;}}
 function set(key,value){sessionMemory[key]=value;try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}}
-function playerId(){
-  let id=get(playerKey);
-  if(!/^[a-f0-9]{32}$/.test(id??'')){
-    id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');set(playerKey,id);
-  }
-  return id;
-}
 const pauseURL=new URL(location.href);
 const query=pauseURL.searchParams;
 const initialScan=query.get('scan'), initialStart=query.get('start');
@@ -118,7 +111,7 @@ function Game(){
     setRequestState(true);setNotice('');
     try{
       const data=await lookup('/api/route?'+new URLSearchParams({from:start,to:destination,scenario}),validRoute);
-      const t=await gameCall('start',{player:playerId(),start,to:destination,path:data.quiet.nodes,entry:start});
+      const t=await gameCall('start',{start,to:destination,path:data.quiet.nodes,entry:start});
       setJourney(t);set(stateKey,t.token);setBackend(data.backend);cleanURL();
     }catch(error){setNotice(error.message);}finally{setRequestState(false);}
   }
@@ -136,6 +129,7 @@ function Game(){
   }
   const first=index.get(start), next=index.get(journey?.next?.checkpoint);
   const remaining=journey?.remaining??pool?.remaining, cap=pool?.cap??10;
+  const odds=journey?.odds??pool?.odds;
   return <>
     <header className="trail-top"><div><a href="/">❄ <b>Secret Trail</b></a><span>TAMPERE JOULUTORI</span></div><button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button">{labelOpen?'Close QR signs':'QR signs'}</button></header>
     <main>
@@ -143,7 +137,7 @@ function Game(){
         <p className="kicker">✦ THE CHRISTMAS MARKET QUEST</p>
         <h1>Follow the <em>footsteps.</em></h1>
         <p>Find your stall one checkpoint at a time. The next stretch of the map is yours to discover.</p>
-        <span className="pool">✦ {remaining===undefined?'Daily gift pool':remaining+' / '+cap+' secret gifts remaining'} <span>· resets at midnight in Helsinki</span></span>
+        <span className="pool">✦ {remaining===undefined?'Daily gift pool':remaining+' / '+cap+' secret gifts remaining'} <span>· {odds===undefined?'resets at midnight in Helsinki':odds+' / 40,000 per eligible scan'}</span></span>
       </section>
       {notice&&<p className="notice" role="status">{notice}</p>}
       <div className="trail-grid">
@@ -168,8 +162,8 @@ function Game(){
           {journey.gift&&<div className="gift" role="status"><strong>✦ {journey.gift.name}</strong><p>Demo prize code: <b>{journey.gift.code}</b>. No real redemption.</p></div>}
           {journey.complete?<button className="gold-button" onClick={reset}>Start another trail</button>:<>
             <a className="gold-button" href="/checkpoint.html?trail=next">Scan the next checkpoint <span aria-hidden="true">▦</span></a>
-            <p className="detail">Only the correct QR reveals the next stretch. Pause walking before you scan.</p>
-            <button className="text-link secondary-text" onClick={()=>{if(window.confirm('Leave this trail? Your daily gift chance does not reset.'))reset();}}>Leave trail</button>
+            <p className="detail">Only the correct QR reveals the next stretch. New checkpoints may reveal a gift. Pause walking to scan.</p>
+            <button className="text-link secondary-text" onClick={()=>{if(window.confirm('Leave this trail? Old checkpoints still won’t count again today.'))reset();}}>Leave trail</button>
           </>}
         </section>}
         <section className="map-card-trail">
