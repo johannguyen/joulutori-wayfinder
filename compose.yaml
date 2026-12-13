@@ -1,0 +1,19 @@
+services:
+  rust:
+    build:
+      context: .
+      target: rust-runtime
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${RUST_PORT:-7991}:7991"
+  dotnet:
+    build:
+      context: .
+      target: dotnet-runtime
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${DOTNET_PORT:-7992}:7992"
+  compare:
+    build:
+      context: .
+      target: compare
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7990}:8080"

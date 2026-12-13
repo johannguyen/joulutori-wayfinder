@@ -1,0 +1,18 @@
+name: Docker and backend parity
+on: [push, pull_request]
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: node scripts/smoke.mjs
+      - run: |
+          docker compose stop rust
+          for i in {1..20}; do curl -fsS http://localhost:7990/backend/dotnet/health && break; sleep 1; done
+          curl -fsS http://localhost:7990/backend/dotnet/health
+          curl -fsS http://localhost:7990/ | grep -q '<title>'
+          if curl -fsS http://localhost:7990/backend/rust/health; then exit 1; fi
+      - if: always()
+        run: docker compose logs --no-color && docker compose down -v
