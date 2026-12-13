@@ -45,13 +45,20 @@ try {
   assert.equal(await marker.getAttribute('data-next-checkpoint'),first);
   await page.getByRole('link',{name:'Scan the next checkpoint'}).tap();
   const pic=await QRCode.toBuffer(origin+'/?scan='+first,{width:350});
+  const firstScan=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
   await page.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:pic});
+  const firstStep=await (await firstScan).json();
+  assert.equal(firstStep.stamp.routeRefreshed,true);
   await page.getByText('NEXT CHECKPOINT · 2').waitFor();
   await page.goto(origin+'/?scan='+first);
   await page.getByText('Already stamped.').waitFor();
 
-  for(let i=1;i<actual.legs.length;i++){
-    const final=i===actual.legs.length-1, id=actual.legs[i].checkpoint;
+  let arrived=false;
+  for(let i=1;i<59;i++){
+    const walk=readPrivateTestState().sessions[token];
+    assert.equal(walk.index,i);assert.equal(walk.to,actual.to);
+    const final=i===walk.legs.length-1, id=walk.legs[i].checkpoint;
+    assert.match(id,/^(stall-|gate-)/);
     if(final){
       await page.getByRole('heading',{name:'Mystery stall',exact:true}).waitFor();
       assert.equal(await marker.count(),0);
@@ -65,11 +72,13 @@ try {
     if(final){
       assert.equal(step.destination,actual.to);
       await page.getByRole('heading',{name:'You found '+actual.to.replace('stall-','Stall ')+'!'}).waitFor();
+      arrived=true;break;
     }else{
-      checkHidden(step);
+      checkHidden(step);assert.equal(step.stamp.routeRefreshed,true);
       await page.getByText('NEXT CHECKPOINT · '+(i+2)).waitFor();
     }
   }
+  assert(arrived,'The game must eventually arrive at the originally selected stall');
   if(process.argv.includes('--deterministic-gift')){
     await page.getByText('Demo prize code:',{exact:false}).waitFor();
     assert.equal(Object.keys(readPrivateTestState().gifts).length,1);

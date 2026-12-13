@@ -11,7 +11,7 @@ const heading=(a,b)=>['east','southeast','south','southwest','west','northwest',
   (Math.round(Math.atan2(b.y-a.y,b.x-a.x)/(Math.PI/4))+8)%8
 ];
 
-export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>randomInt(40000),load,save}){
+export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>randomInt(40000),pick=randomInt,load,save}){
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
   const edges=new Map(graph.edges.flatMap(e=>[[e.a+':'+e.b,e],[e.b+':'+e.a,e]]));
   let state=load()??emptyState(dayKey.format(now()));
@@ -31,19 +31,35 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
     const next=structuredClone(current());const result=work(next);
     save(next);state=next;return result;
   }
-  function checkpointSteps(path){
-    const legs=[];let first=0, meters=0;
-    for(let i=1;i<path.length;i++){
-      const a=nodes.get(path[i-1]),b=nodes.get(path[i]),c=nodes.get(path[i+1]);
-      meters+=edges.get(a.id+':'+b.id).meters;
-      const signId=b.id.startsWith('front-')?'stall-'+b.id.slice(6):b.id;
-      if(c){
-        // A stall's marker is placed at its aisle frontage, on the walking graph.
-        // Gates can also be scan stops; junctions themselves are turns, not markers.
-        if(!['stall','gate'].includes(nodes.get(signId)?.kind)||signId===path[0]||
-           signId===path.at(-1)||meters<30)continue;
-      }
-      legs.push({from:path[first],checkpoint:signId,anchor:b.id,points:path.slice(first,i+1),meters});
+  function pathIsValid(path,start,to){
+    return Array.isArray(path)&&path.length>=2&&path.length<=nodes.size&&
+      path[0]===start&&path.at(-1)===to&&new Set(path).size===path.length&&
+      path.every((id,i)=>typeof id==='string'&&idPattern.test(id)&&nodes.has(id)&&(!i||edges.has(path[i-1]+':'+id)));
+  }
+  const signAt=id=>id.startsWith('front-')?'stall-'+id.slice(6):id;
+  function checkpointSteps(path,{exclude=[],firstLeg=false}={}){
+    const last=path.length-1, ignored=new Set([signAt(path[0]),path[last],...exclude]), candidates=[];
+    for(let i=1;i<last;i++){
+      const sign=signAt(path[i]);
+      if(!['stall','gate'].includes(nodes.get(sign)?.kind)||ignored.has(sign))continue;
+      candidates.push(i);ignored.add(sign);
+    }
+    const n=candidates.length;
+    // Keep the draw near 30%, with a small chance of one extra/fewer
+    // checkpoint on larger paths. Spread picks instead of clustering them.
+    const expected=Math.floor(3*n/10)+((3*n)%10>0&&pick(10)<(3*n)%10?1:0);
+    const jitter=n>=7?pick(6):0;
+    const count=Math.max(firstLeg&&n>=2?1:0,Math.min(n,expected+(jitter===1?1:jitter===2?-1:0)));
+    const selected=new Set();
+    for(let bucket=0;bucket<count;bucket++){
+      const first=Math.floor(bucket*n/count),end=Math.floor((bucket+1)*n/count);
+      selected.add(candidates[first+pick(end-first)]);
+    }
+    const legs=[];let first=0,meters=0;
+    for(let i=1;i<=last;i++){
+      meters+=edges.get(path[i-1]+':'+path[i]).meters;
+      if(i!==last&&!selected.has(i))continue;
+      legs.push({from:path[first],checkpoint:signAt(path[i]),anchor:path[i],points:path.slice(first,i+1),meters});
       first=i;meters=0;
     }
     return legs;
@@ -73,12 +89,11 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
   return {
     existing({player,start}){const s=current(),match=matches(s,player,start);return match?view(s,...match):null;},
     start({player,start,to,path,backend,force=false}){
-      if(typeof player!=='string'||!devicePattern.test(player)||!Array.isArray(path)||path.length<2||path.length>nodes.size||
-        !['stall','gate'].includes(nodes.get(start)?.kind)||nodes.get(to)?.kind!=='stall'||path[0]!==start||path.at(-1)!==to||new Set(path).size!==path.length||
-        !['rust','dotnet'].includes(backend)||
-        path.some((id,i)=>typeof id!=='string'||!idPattern.test(id)||!nodes.has(id)||(i&&!edges.has(path[i-1]+':'+id))))
+      if(typeof player!=='string'||!devicePattern.test(player)||!pathIsValid(path,start,to)||
+        !['stall','gate'].includes(nodes.get(start)?.kind)||nodes.get(to)?.kind!=='stall'||
+        !['rust','dotnet'].includes(backend))
         throw fail(400,'This sign cannot start a trail. Scan another market QR.');
-      const legs=checkpointSteps(path);
+      const legs=checkpointSteps(path,{firstLeg:true});
       return update(s=>{
         if(!force){const match=matches(s,player,start);if(match)return view(s,...match);}
         for(const [key,j] of Object.entries(s.sessions))if(j.player===player)delete s.sessions[key];
@@ -89,7 +104,15 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
       });
     },
     resume({token,player}){const s=current();return view(s,token,session(s,token,player));},
-    scan({token,checkpoint,index,player}){
+    prepareScan({token,checkpoint,index,player}){
+      const s=current(),j=session(s,token,player);
+      if(!Number.isInteger(index)||typeof checkpoint!=='string'||!idPattern.test(checkpoint))throw fail(400,'Invalid checkpoint scan.');
+      if(index<j.index&&j.legs[index]?.checkpoint===checkpoint)return null;
+      if(index!==j.index||j.legs[index]?.checkpoint!==checkpoint)throw fail(409,'That isn’t the next checkpoint. Follow the revealed footsteps.');
+      if(index===j.legs.length-1)return null;
+      return {start:j.legs[index].anchor,to:j.to,preferred:j.backend};
+    },
+    scan({token,checkpoint,index,player,route,rerouteAttempted=false}){
       const s=current(),j=session(s,token,player);
       if(!Number.isInteger(index)||typeof checkpoint!=='string'||!idPattern.test(checkpoint))throw fail(400,'Invalid checkpoint scan.');
       if(index<j.index&&j.legs[index]?.checkpoint===checkpoint)return view(s,token,j,true);
@@ -100,7 +123,17 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
         if(!seen.includes(checkpoint))seen.push(checkpoint);
         const win=eligible&&roll()<liveOdds(next);
         if(win)next.gifts[player]=[...browserGifts(next,player),{name:'Secret snowflake badge',code:randomBytes(5).toString('hex').toUpperCase()}];
-        walk.history.push({checkpoint,won:win});
+        const reached=walk.legs[index];
+        const accepted=!!(route&&['rust','dotnet'].includes(route.backend)&&
+          pathIsValid(route.path,reached.anchor,walk.to)&&index<walk.legs.length-1);
+        if(accepted){
+          const exclude=[walk.start,...walk.legs.slice(0,index+1).map(leg=>leg.checkpoint)];
+          const rest=checkpointSteps(route.path,{exclude});
+          walk.legs=[...walk.legs.slice(0,index+1),...rest];
+          walk.backend=route.backend;
+        }
+        walk.history.push({checkpoint,won:win,routeRefreshed:accepted,...(rerouteAttempted&&!accepted?{previousRoute:true}:{})});
+
         walk.index++;
         return view(next,token,walk);
       });

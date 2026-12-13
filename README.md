@@ -1,6 +1,6 @@
 # Joulutori Secret Trail
 
-A mobile-first Christmas-market game. Scan a stall or gate sign to start a round. The server picks a random mystery stall, then chooses a quieter path using current simulated camera counts. The map reveals only the next stretch of footsteps. Scan the right stall or gate along that path to reveal the next stretch. The final QR reveals the destination. Play again from that sign or scan another one.
+A mobile-first Christmas-market game. Scan a stall or gate sign to start a round. The server picks a random mystery stall, then chooses a quieter path using current simulated camera counts. The map reveals only the next stretch of footsteps. Scan the right stall or gate along that path to reveal the next stretch. Roughly 30% of the stall and gate signs the path passes are randomly chosen as checkpoints; arrival is a required scan on top of that. At each correct checkpoint, the server recalculates the quieter path from that sign using the latest camera counts. The final QR reveals the destination. Play again from that sign or scan another one.
 
 There is no account, purchase, live GPS or person recognition. The map, goods, traffic and gifts are all demo data.
 
@@ -34,7 +34,7 @@ To make wins easier to demonstrate, set `GIFT_ODDS_PER_40000=4000` in your local
 
 ## Architecture and tests
 
-React/Vite runs the game and local QR reader. The shared coordinator selects the destination on the server and calls the chosen Rust or ASP.NET Core route API. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The quieter route is locked for the round so an already-shown sign does not change while the visitor is walking. Camera counts are simulated independently by each backend; the game does not connect to live Tampere cameras.
+React/Vite runs the game and local QR reader. The shared coordinator selects the destination on the server and calls the chosen Rust or ASP.NET Core route API. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If neither allowed route engine is reachable, it retains the last valid route. Camera counts are simulated independently by each backend; the game does not connect to live Tampere cameras.
 
 A separate single-replica coordinator serializes writes to a persistent Compose volume. The phone decodes photos and camera frames locally. The coordinator receives an anonymous browser cookie, route IDs and scanned locations.
 

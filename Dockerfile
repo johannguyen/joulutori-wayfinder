@@ -47,7 +47,7 @@ FROM node:24-bookworm-slim AS trail-runtime
 WORKDIR /app
 COPY trail/ ./trail/
 COPY data/ ./data/
-RUN mkdir -p /state && chown node:node /state && node --test trail/game.test.mjs
+RUN mkdir -p /state && chown node:node /state && node --check trail/server.mjs && node --test trail/game.test.mjs
 USER node
 EXPOSE 7993
 CMD ["node", "/app/trail/server.mjs"]

@@ -13,7 +13,7 @@ const player=n=>n.toString(16).padStart(32,'0');
 const input=n=>({player:player(n),start:'gate-stage',to:'stall-2',path:['gate-stage','bend','front-1','front-2','stall-2'],backend:'rust'});
 const scan=(a,n,checkpoint,index)=>({token:a.token,player:player(n),checkpoint,index});
 test('only on-route stall/gate signs are accepted; reveal destination only at arrival',()=>{
-  let saved;const dependencies={cap:1,odds:40000,roll:()=>0,load:()=>saved,save:s=>{saved=s;}};
+  let saved;const dependencies={cap:1,odds:40000,pick:()=>0,roll:()=>0,load:()=>saved,save:s=>{saved=s;}};
   let game=createGame(graph,dependencies);
   const a=game.start(input(1));assert.equal(game.start(input(1)).token,a.token);
   assert.equal(a.next.checkpoint,'stall-1');assert.equal(a.next.meters,45);
@@ -33,14 +33,14 @@ test('only on-route stall/gate signs are accepted; reveal destination only at ar
 });
 test('a failed store write never commits progress',()=>{
   let saved,broken=false;
-  const game=createGame(graph,{roll:()=>0,load:()=>saved,save:s=>{if(broken) throw Error('test disk full');saved=s;}});
+  const game=createGame(graph,{pick:()=>0,roll:()=>0,load:()=>saved,save:s=>{if(broken) throw Error('test disk full');saved=s;}});
   const a=game.start(input(1));broken=true;
   assert.throws(()=>game.scan(scan(a,1,'stall-1',0)),/disk full/);
   assert.equal(game.resume({token:a.token,player:player(1)}).index,0);assert.equal(Object.keys(saved.gifts).length,0);
 });
 test('9 unused gifts roll over at Helsinki midnight without raising the daily cap',()=>{
   let saved,now=new Date('2026-12-13T21:59:55Z'),random=9,rolls=0;
-  const game=createGame(graph,{now:()=>now,roll:()=>{rolls++;return random;},load:()=>saved,save:s=>{saved=s;}});
+  const game=createGame(graph,{pick:()=>0,now:()=>now,roll:()=>{rolls++;return random;},load:()=>saved,save:s=>{saved=s;}});
   const a=game.start(input(1));assert.equal(game.scan(scan(a,1,'stall-1',0)).earned.length,1);
   const b=game.start(input(2));assert.equal(game.scan(scan(b,2,'stall-1',0)).earned,undefined); // 9 is not < 9
   now=new Date('2026-12-13T22:00:00Z');random=18; // 9 carried + 10 new = 19
@@ -60,21 +60,50 @@ test('random hidden destination uses the quiet path; pinned engines never fail o
       if(url.includes('rust'))return {ok:false};
       return {ok:true,json:async()=>({backend:'dotnet',shortest:{nodes:['wrong']},quiet:{nodes:input(1).path}})};
     }});
-  const round=await planner({start:'gate-stage',mode:'compare',preferred:'rust'});
+  const round=await planner.start({start:'gate-stage',mode:'compare',preferred:'rust'});
   assert.deepEqual(round,{start:'gate-stage',to:'stall-2',path:input(1).path,backend:'dotnet'});
   assert.deepEqual(requests.map(u=>u.searchParams.get('scenario')),['auto','auto']);
   assert(requests.every(u=>u.searchParams.get('to')==='stall-2'));
   requests.length=0;
-  await assert.rejects(planner({start:'gate-stage',mode:'rust'}),{status:503});
+  await assert.rejects(planner.start({start:'gate-stage',mode:'rust'}),{status:503});
   assert.equal(requests.length,1);
 });
 
 test('one browser can win twice at different signs, but replay cannot claim again',()=>{
-  let saved;const game=createGame(graph,{cap:2,odds:40000,roll:()=>0,load:()=>saved,save:s=>{saved=s;}});
+  let saved;const game=createGame(graph,{cap:2,odds:40000,pick:()=>0,roll:()=>0,load:()=>saved,save:s=>{saved=s;}});
   const a=game.start(input(1));assert.equal(game.scan(scan(a,1,'stall-1',0)).earned.length,1);
   const win2=game.scan(scan(a,1,'stall-2',1));assert.equal(win2.earned.length,2);
   assert.notEqual(win2.earned[0].code,win2.earned[1].code);
   assert.equal(game.scan(scan(a,1,'stall-2',1)).earned.length,2);
   const b=game.start(input(2));assert.equal(game.scan(scan(b,2,'stall-1',0)).earned,undefined);
   assert.equal(Object.keys(saved.gifts).length,1);assert.equal(saved.gifts[player(1)].length,2);
+});
+
+test('reroute starts at the reached stall frontage, keeps the destination secret and does not roll twice',()=>{
+  let saved;const game=createGame(graph,{pick:()=>0,roll:()=>39999,load:()=>saved,save:s=>{saved=s;}});
+  const a=game.start(input(1));const current=scan(a,1,'stall-1',0);
+  assert.deepEqual(game.prepareScan(current),{start:'front-1',to:'stall-2',preferred:'rust'});
+  const next=game.scan({...current,rerouteAttempted:true,route:{path:['front-1','front-2','stall-2'],backend:'dotnet'}});
+  assert.equal(next.stamp.routeRefreshed,true);assert.equal(next.backend,'dotnet');assert.equal(next.next.mystery,true);
+  assert.equal(next.destination,undefined);assert.equal(game.prepareScan(current),null);
+  assert.equal(game.scan(current).replayed,true);
+  const c=game.start(input(2));const fallback=game.scan({...scan(c,2,'stall-1',0),rerouteAttempted:true});
+  assert.equal(fallback.stamp.previousRoute,true);assert.equal(fallback.next.mystery,true);
+});
+test('checkpoint count varies near 30% and uses unique signed points on the path',()=>{
+  const points=[{id:'gate-start',kind:'gate',x:0,y:0}];
+  const edges=[], path=['gate-start'];
+  for(let i=1;i<=11;i++){
+    const front='front-'+i,stall='stall-'+i;
+    points.push({id:front,kind:'junction',x:20*i,y:0},{id:stall,kind:'stall',x:20*i,y:8});
+    edges.push({a:path.at(-1),b:front,meters:20},{a:front,b:stall,meters:8});path.push(front);
+  }
+  path.push('stall-11');
+  for(const [jitter,count] of [[0,3],[1,4],[2,2]]){
+    let saved;const game=createGame({nodes:points,edges},{pick:max=>max===6?jitter:0,load:()=>saved,save:s=>{saved=s;}});
+    const v=game.start({player:player(1),start:'gate-start',to:'stall-11',path,backend:'rust'});
+    const legs=saved.sessions[v.token].legs;assert.equal(legs.length,count+1);
+    assert.equal(new Set(legs.map(l=>l.checkpoint)).size,count+1);
+    assert(legs.slice(0,-1).every(l=>path.includes(l.anchor)&&l.checkpoint===l.anchor.replace('front-','stall-')));
+  }
 });

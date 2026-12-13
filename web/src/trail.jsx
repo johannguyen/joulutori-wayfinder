@@ -104,7 +104,10 @@ function Game(){
         }else{
           try{
             entry=await gameCall('scan',{token,checkpoint:linkSign,index:entry.index});
-            if(mounted&&!entry.complete)setNotice(entry.stamp?.won?'A secret gift was found!':'Checkpoint stamped. The next stretch is revealed.');
+            if(mounted){
+              try{sessionStorage.setItem(backendKey,entry.backend);}catch{}
+              if(!entry.complete)setNotice(entry.stamp?.won?'A secret gift was found!':entry.stamp?.previousRoute?'Checkpoint stamped. Live counts are unavailable, so the last route is still shown.':'Checkpoint stamped. The quieter route was checked again.');
+            }
           }catch(error){
             if(error.status!==409)throw error;
             if(mounted){setWrong(linkSign);setNotice('That isn’t the next checkpoint. Follow the footsteps, or start a fresh round from this sign.');}
