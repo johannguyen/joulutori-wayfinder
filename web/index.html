@@ -52,7 +52,7 @@
         </form>
         <p class="hint">No GPS needed. Pick your stall or gate manually, or <a id="checkpoint-link" href="/checkpoint.html">scan a visual checkpoint</a> with your phone camera. <button id="sample-route" class="inline-action" type="button" disabled>Try a sample route</button>.</p>
         <p class="route-status" id="route-status" role="status" hidden></p>
-        <div id="route-options" class="route-options" role="group" aria-label="Route choices" hidden></div>
+        <div id="route-choices-mount"></div>
       </section>
       <section class="map-card card" aria-labelledby="map-title">
         <div class="card-header map-header">
@@ -60,22 +60,13 @@
           <span class="map-caption">Schematic · not to scale</span>
         </div>
         <figure class="map-frame">
-          <svg id="map" viewBox="0 0 760 550" role="img" aria-labelledby="map-svg-title map-svg-desc" preserveAspectRatio="xMidYMid meet">
-            <title id="map-svg-title">Tampere Christmas Market schematic</title>
-            <desc id="map-svg-desc">The market map shows stall locations, entrance gates and suggested routes.</desc>
-          </svg>
+          <div id="map-mount"></div>
           <figcaption class="map-legend"><span><i class="swatch quiet"></i>Quieter</span><span><i class="swatch short"></i>Shortest</span><span><i class="swatch crowded"></i>Busy aisle</span><span><i class="swatch pin"></i>Checkpoint</span></figcaption>
         </figure>
       </section>
       <section class="navigation card" id="navigation" aria-labelledby="directions-title">
         <div class="card-header"><div><p class="eyebrow">03 · Checkpoints</p><h2 id="directions-title">Walking directions</h2></div></div>
-        <p class="empty-note" id="directions-empty">Choose a destination first. The route updates from the last point you confirm.</p>
-        <div id="walking" hidden>
-          <div class="next-step"><span class="step-index" aria-hidden="true" id="step-index">1</span><div><p class="eyebrow" id="step-label">Next checkpoint</p><p id="step-instruction"></p><p id="step-details"></p></div></div>
-          <button type="button" class="primary" id="advance">I’ve reached this point <span aria-hidden="true">→</span></button>
-          <ol class="steps" id="steps" aria-label="Remaining checkpoints"></ol>
-          <p class="hint">Confirm a checkpoint only when you reach it. We never track your location automatically.</p>
-        </div>
+        <div id="directions-mount"></div>
       </section>
       <section class="conditions card" aria-labelledby="conditions-title">
         <div class="card-header"><div><p class="eyebrow">Demo controls</p><h2 id="conditions-title">Crowd conditions</h2></div><span class="map-caption">Simulated data</span></div>
@@ -102,6 +93,7 @@
     <button type="button" class="outline" id="print-qr">Print all stall and gate signs</button>
     <p id="qr-status" class="hint" role="status"></p>
   </dialog>
+  <div id="route-react-root"></div>
   <section id="print-sheet" aria-hidden="true"></section>
 </body>
 </html>

@@ -1,8 +1,9 @@
 FROM node:24-bookworm-slim AS frontend
-WORKDIR /src
+WORKDIR /src/web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
+COPY data/ /src/data/
 RUN npm test && npm run build
 
 FROM rust:bookworm AS rust-build
@@ -14,7 +15,7 @@ RUN cargo test --manifest-path rust/Cargo.toml --locked && cargo build --manifes
 FROM debian:bookworm-slim AS rust-runtime
 WORKDIR /app
 COPY --from=rust-build /src/rust/target/release/joulutori-wayfinder ./
-COPY --from=frontend /src/dist ./web
+COPY --from=frontend /src/web/dist ./web
 COPY data/ ./data
 USER 10001:10001
 EXPOSE 7991
@@ -31,7 +32,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS dotnet-runtime
 WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:7992
 COPY --from=dotnet-build /publish/ ./
-COPY --from=frontend /src/dist ./web
+COPY --from=frontend /src/web/dist ./web
 COPY data/ ./data
 USER 10001:10001
 EXPOSE 7992
@@ -39,5 +40,5 @@ ENTRYPOINT ["dotnet","Wayfinder.dll"]
 
 FROM nginx:1.28-alpine AS compare
 COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=frontend /src/dist /usr/share/nginx/html
+COPY --from=frontend /src/web/dist /usr/share/nginx/html
 EXPOSE 8080

@@ -25,7 +25,7 @@ For a phone on the same LAN, open `http://<computer-LAN-IP>:7990`, not localhost
 
 ## Architecture
 
-- **One Vite frontend** is built once, then served by Rust, .NET and Nginx. The phone polls for fresh results on the selected backend; failed direct ports do not silently switch, and comparison mode retries the other stack. Using polling rather than a persistent socket keeps this demo stateless.
+- **One React/Vite frontend** is built once, then served by Rust, .NET and Nginx. The phone polls for fresh results on the selected backend; failed direct ports do not silently switch, and comparison mode retries the other stack. Using polling rather than a persistent socket keeps this demo stateless.
 - **Two independent routing implementations** use the same graph and integer cost function. A corridor's crowd penalty is `ceil(3 × meters × people ÷ reference count)`. Reference count weights routing and is **not** a certified capacity or a safety limit. The only paths allowed are graph edges. Ties are deterministic. The engine is not generative AI.
 - **Simulated camera occupancy**, independently calculated in each backend, supplies only head counts per corridor. The app does not receive live Tampere feeds. For a real pilot, map camera zones to graph edges, integrate on-device person detection that emits aggregate counts and timestamps, reject stale counts, and validate the graph in person before giving guidance.
 - **Individual navigation without identifying anyone:** position begins at a fixed QR landmark and is updated by another scan or manual progress. The in-app reader uses computer vision for QR decoding, not person recognition. The routing backend receives only the chosen location IDs and scenario. It does not get GPS coordinates, camera images, accounts, face identifiers or appearance embeddings. Continuous positioning would need a separate, consent-based localization setup with surveyed coverage; a normal overhead camera count cannot tell which person requested a route.
@@ -39,3 +39,13 @@ docker compose down
 ```
 
 The HTTP parity script checks all 4 gates against all 55 stalls, reverse and same-location routes, invalid inputs, and a visible detour. The frontend and Rust unit tests also run during the Docker build.
+
+To run the responsive UI suite against the running demo:
+
+```sh
+npm --prefix scripts ci
+npm --prefix scripts exec -- playwright install chromium
+node scripts/browser.mjs
+```
+
+It exercises a desktop viewport and a 390 px touch layout. Add `--docker-failover` to stop and restart the Rust container during the comparison test. Actual phone hardware and real market camera feeds are not part of this test.

@@ -1,0 +1,9 @@
+{
+  "name": "joulutori-browser-tests",
+  "private": true,
+  "scripts": { "test": "node browser.mjs" },
+  "dependencies": {
+    "playwright": "1.66.0",
+    "qrcode": "1.5.4"
+  }
+}

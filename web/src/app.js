@@ -1,6 +1,9 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouteView } from './route-view.jsx';
 import QRCode from 'qrcode';
 import { connect, validMarket, validRoute } from './api.js';
-import { displayName, filteredPlaces, goodsText, nodeDirection, paintMap, stallNumber, turnDirection, walkingLegs } from './market.js';
+import { displayName, filteredPlaces, goodsText, nodeDirection, stallNumber, turnDirection, walkingLegs } from './market.js';
 import './style.css';
 
 const $ = selector => document.querySelector(selector);
@@ -11,8 +14,7 @@ const el = (tag, css, text) => {
   return item;
 };
 const ui = Object.fromEntries(['plan-form', 'origin', 'destination', 'plan', 'start-note', 'data-status',
-  'route-status', 'route-options', 'map', 'map-svg-desc', 'checkpoint-link', 'sample-route', 'directions-empty', 'walking', 'step-index',
-  'step-label', 'step-instruction', 'step-details', 'advance', 'steps', 'phase', 'backend', 'qr-dialog',
+  'route-status', 'checkpoint-link', 'sample-route', 'phase', 'backend', 'qr-dialog',
   'close-qr', 'qr-place', 'loopback-note', 'qr-image', 'qr-name', 'qr-url', 'print-qr', 'qr-status', 'print-sheet'
 ].map(id => [id, document.getElementById(id)]));
 
@@ -129,27 +131,19 @@ function status() {
   ui.backend.textContent = backend === 'dotnet' ? 'ASP.NET Core' : backend === 'rust' ? 'Rust' : '';
 }
 
-function buildRouteOptions() {
-  const options = new Map();
-  for (const kind of ['quiet', 'shortest']) {
-    const button = el('button', 'route-choice ' + kind);
-    button.type = 'button';
-    const title = el('span', 'route-choice-label', routeLabel[kind]);
-    const length = el('strong');
-    const note = el('span', 'route-choice-note');
-    button.append(title, length, note);
-    button.addEventListener('click', () => {
-      if (state.kind === kind) return;
-      state.kind = kind;
-      state.message = `${routeLabel[kind]} selected.`;
-      paint();
-    });
-    ui['route-options'].append(button);
-    options.set(kind, { button, length, note });
-  }
-  return options;
+const routeRoot = createRoot($('#route-react-root'));
+const mounts = {
+  choices: $('#route-choices-mount'),
+  map: $('#map-mount'),
+  directions: $('#directions-mount'),
+};
+
+function chooseRoute(kind) {
+  if (state.kind === kind) return;
+  state.kind = kind;
+  state.message = `${routeLabel[kind]} selected.`;
+  paint();
 }
-const routeOptions = buildRouteOptions();
 
 function instruction(routePath, {from, to}) {
   const here = state.index.get(routePath.nodes[from]);
@@ -161,59 +155,46 @@ function instruction(routePath, {from, to}) {
   if (!previous) return `Head ${direction || 'onward'} to ${label}`;
   return `${turnDirection(previous, here, next) || 'Continue'} toward ${label}`;
 }
-function showDirections(legs) {
-  const currentPath = state.route?.[state.kind];
-  const noRoute = !currentPath && !state.arrived;
-  ui['directions-empty'].hidden = !noRoute;
-  ui.walking.hidden = noRoute;
-  if (noRoute) return;
-  if (state.arrived || currentPath?.nodes.length === 1) {
-    ui['step-index'].textContent = '✓';
-    ui['step-label'].textContent = 'Destination reached';
-    ui['step-instruction'].textContent = displayName(state.index.get(state.destination));
-    ui['step-details'].textContent = 'You’ve confirmed your final checkpoint.';
-    ui.advance.hidden = true;
-    ui.steps.replaceChildren();
-    return;
-  }
-  const i = state.crossed.length + 1;
-  const length = legs[0].meters;
-  ui['step-index'].textContent = String(i);
-  ui['step-label'].textContent = state.stale ? 'Last available instruction' : 'Next checkpoint';
-  ui['step-instruction'].textContent = instruction(currentPath, legs[0]);
-  ui['step-details'].textContent = `${m(length)} · From ${displayName(state.index.get(state.current))}`;
-  ui.advance.hidden = false;
-  ui.advance.disabled = state.stale;
-  ui.steps.replaceChildren();
-  for (let j = 1; j < legs.length; j++) {
-    const row = el('li');
-    row.append(el('span', 'remaining-step', String(i+j).padStart(2, '0')), el('span', '', instruction(currentPath, legs[j])));
-    row.append(el('small', '', m(legs[j].meters)));
-    ui.steps.append(row);
-  }
+function getDirections(path, legs) {
+  if (state.arrived || path?.nodes.length === 1) return {
+    step: '✓', title: 'Destination reached',
+    instruction: displayName(state.index.get(state.destination)),
+    details: 'You’ve confirmed your final checkpoint.', arrived: true,
+  };
+  if (!legs.length) return null;
+  const step = state.crossed.length + 1;
+  return {
+    step, title: state.stale ? 'Last available instruction' : 'Next checkpoint',
+    instruction: instruction(path, legs[0]),
+    details: `${m(legs[0].meters)} · From ${displayName(state.index.get(state.current))}`,
+    stale: state.stale,
+    remaining: legs.slice(1).map((leg, index) => ({
+      step: step + index + 1, instruction: instruction(path, leg), length: m(leg.meters),
+    })),
+  };
 }
 
 function paint() {
   status();
   ui['checkpoint-link'].href = '/checkpoint.html' + (state.destination ? '?' + new URLSearchParams({ to: state.destination }) : '');
-  ui['route-options'].hidden = !state.route;
-  if (state.route) {
-    const shared = state.route.quiet.edges.join(',') === state.route.shortest.edges.join(',');
-    const congestionDiff = state.route.shortest.meters < state.route.quiet.meters;
-    for (const [kind, {button, length, note}] of routeOptions) {
-      button.setAttribute('aria-pressed', String(kind === state.kind));
-      length.textContent = m(state.route[kind].meters);
-      note.textContent = shared ? 'Both choices use the same path'
-        : kind === 'quiet' ? (congestionDiff ? 'Avoids busier aisles' : 'Weighted by simulated crowding') : 'Distance only';
-    }
-  }
-  const currentPath = state.route?.[state.kind];
-  const legs = walkingLegs(currentPath, state.index, state.edges);
-  paintMap(ui.map, state.graph, state.route, { ...state, nextCheckpoint: legs[0]?.checkpoint });
-  ui['map-svg-desc'].textContent = currentPath
-    ? `${routeLabel[state.kind]}, ${m(currentPath.meters)}. From ${displayName(state.index.get(state.current))} to ${displayName(state.index.get(state.destination))}.`
-    : 'Illustrative market layout showing stalls, walking aisles, and the four entrances.';
-  showDirections(legs);
+  const {route, graph, index, edges, kind, current, origin, destination, stale} = state;
+  const path = route?.[kind];
+  const legs = walkingLegs(path, index, edges);
+  const choices = route ? ['quiet', 'shortest'].map(id => ({
+    kind: id, title: routeLabel[id], length: m(route[id].meters), selected: id === kind,
+    note: route.quiet.edges.join(',') === route.shortest.edges.join(',') ? 'Both choices use the same path'
+      : id === 'shortest' ? 'Distance only'
+      : route.quiet.meters > route.shortest.meters ? 'Avoids busier aisles' : 'Weighted by simulated crowding',
+  })) : [];
+  routeRoot.render(React.createElement(RouteView, {
+    mounts, choices, directions: getDirections(path, legs), onChoose: chooseRoute, onAdvance: advance,
+    map: {
+      graph, nodes: index, edges, route, kind, current, origin, destination, stale, nextCheckpoint: legs[0]?.checkpoint,
+      description: path
+        ? `${routeLabel[kind]}, ${m(path.meters)}. From ${displayName(index.get(current))} to ${displayName(index.get(destination))}.`
+        : 'Illustrative market layout showing stalls, walking aisles, and the four entrances.',
+    },
+  }));
 }
 
 function validPathForMap(candidate, from, to) {
@@ -258,7 +239,7 @@ async function refresh(reason = 'timer') {
   }
 }
 
-ui.advance.addEventListener('click', () => {
+function advance() {
   const path = state.route?.[state.kind];
   const leg = walkingLegs(path, state.index, state.edges)[0];
   const next = leg?.checkpoint;
@@ -273,7 +254,7 @@ ui.advance.addEventListener('click', () => {
   state.message = state.arrived ? 'You’ve reached your destination.' : 'Updating from your confirmed checkpoint…';
   paint();
   if (!state.arrived) void refresh('checkpoint');
-});
+}
 
 function applyScenario(scenario) {
   state.scenario = scenario;
