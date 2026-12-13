@@ -1,6 +1,8 @@
 # Joulutori Secret Trail
 
-A mobile-first Christmas-market game. Scan a stall or gate sign, select a numbered destination, and follow the footsteps. The map only reveals the current leg. Scan the right checkpoint to stamp it and reveal the next leg. The destination QR finishes the trail. No account, purchase, face recognition, or live GPS required. The graph, goods, traffic and gifts are all demo data.
+A mobile-first Christmas-market game. Scan a stall or gate sign to start a round. The server picks a random mystery stall, then chooses a quieter path using current simulated camera counts. The map reveals only the next stretch of footsteps. Scan the right stall or gate along that path to reveal the next stretch. Roughly 30% of the stall and gate signs the path passes are randomly chosen as checkpoints; arrival is a required scan on top of that. At each correct checkpoint, the server recalculates the quieter path from that sign using the latest camera counts. The final QR reveals the destination. Play again from that sign or scan another one.
+
+There is no account, purchase, live GPS or person recognition. The map, goods, traffic and gifts are all demo data.
 
 ## Start the demo
 
@@ -10,26 +12,31 @@ docker compose up --build
 
 | Port | Routing |
 | --- | --- |
-| [7990](http://localhost:7990) | Random selection for a new tab; switches between Rust and ASP.NET Core MVC if one fails |
+| [7990](http://localhost:7990) | Random backend selection in a new tab; switches between Rust and ASP.NET Core MVC if one fails |
 | [7991](http://localhost:7991) | Rust only |
 | [7992](http://localhost:7992) | ASP.NET Core MVC only |
 
-All ports share the daily gift pool. For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localhost. Only expose the demo on a trusted network; set `BIND_ADDRESS=127.0.0.1` for desktop-only use. Optional port overrides are `APP_PORT`, `RUST_PORT`, and `DOTNET_PORT`.
+For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localhost. Only expose the demo on a trusted network; set `BIND_ADDRESS=127.0.0.1` for desktop-only use. Optional port overrides are `APP_PORT`, `RUST_PORT`, and `DOTNET_PORT`.
 
-1. Open **QR signs** from the phone-reachable address, then display or print the game labels. Start at **Kauppakatu Gate**, select **Stall 36**, and try **west** under Demo crowd conditions to see a quieter route chosen.
-2. Follow the revealed leg, then scan its named sign. Use the phone's built-in Camera app, or **Scan the next checkpoint** and choose a QR photo. Live in-page camera access needs HTTPS on mobile; normal Camera app links work on the trusted LAN demo.
-3. Wrong and repeat scans don't advance the game. Scanning the destination confirms arrival. Show the code if a **demo** snowflake badge was revealed; there is no real redemption.
+1. Open **QR signs** from the phone-reachable address, then display or print the labels. Place each stall tag at its aisle frontage, and a tag at each gate. Junctions can be turns but aren't scan checkpoints.
+2. Scan any sign to start. Follow the revealed leg to the next named sign. Use the phone's regular Camera app or the in-app reader with a QR photo. Live in-page camera access needs HTTPS on mobile; ordinary Camera app links work on the trusted LAN demo.
+3. At the final stretch, the map leads to the mystery stall's vicinity without showing its name or exact coordinate. Scan the stall's sign to reveal it. Select **Play again from here** for another round. If you scanned a different sign mid-round, choose **Start a new round here** to abandon the previous one.
 4. `/planner.html` retains the developer map for comparing routing engines and scenarios. It does not award stamps or gifts.
 
-## Daily gifts and fairness
+## Private operator settings
 
-- **At most 10 demo gifts per Helsinki calendar day.** The chance per eligible scan starts at **10 / 40,000 = 0.025%**. Each gift claimed reduces the next chance (9/40,000, 8/40,000, … until zero). Longer routes have more chances because they include more distinct checkpoints. Repeat scans of the same checkpoint and further scans after winning that day do not draw again. Some days fewer than ten gifts will be revealed.
-- One shared coordinator and a browser cookie (shared across the three ports on the same hostname) serialize eligibility and writes to a persistent Compose volume. Repeated submissions return existing progress rather than rolling twice. The stock and draw records reset at local midnight. `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
-- No real prizes are authorized by this demo. Printed codes can be copied, and the random browser token can be reset. A real program would need controlled physical markers, anti-abuse controls, staffed redemption, and organizer approval. Never deploy this as field navigation based on the schematic.
+- The pool is not shown in the game or returned by the public game API. No minimum number of gifts is promised or reserved. There is a **hard cap of 10 demo gifts per Helsinki calendar day** across all routing modes.
+- Default odds start at **10/40,000 per eligible scan**, dropping as gifts are awarded. Unused gift slots increase the next day's odds and carry forward across quiet days. Carryover boosts odds only: it never raises the daily issuance cap. Odds cannot exceed 100% and are zero once today's cap is reached.
+- Repeat visits to a checkpoint on the same day don't roll again; a player can win more than once at different eligible checkpoints. A host-scoped browser cookie shares eligibility across all three ports. Studio overrides: `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
+- All awards are fake. Printed codes can be copied and browser identity can be reset. A real program would need controlled markers, fraud controls, staffed redemption and organizer approval.
+
+To make wins easier to demonstrate, set `GIFT_ODDS_PER_40000=4000` in your local `.env` file for a 10% starting chance, then run `docker compose up -d --force-recreate trail`. Use `40000` for a 100% starting chance when the pool is full. The rate still falls when gifts are awarded and is never shown in the game. Remove the override to restore the default.
 
 ## Architecture and tests
 
-React/Vite runs the game and QR reader. Rust Axum and ASP.NET Core MVC calculate routes from independently simulated corridor headcounts. The game freezes the chosen route at the starting scan so a valid next marker does not move while someone is walking. A separate single-replica coordinator handles game state and the shared gift ledger; it never calculates routes. The phone decodes photos and camera frames locally. The gift coordinator uses an anonymous browser cookie, route IDs, and scanned locations.
+React/Vite runs the game and local QR reader. The shared coordinator selects the destination on the server and calls the chosen Rust or ASP.NET Core route API. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If neither allowed route engine is reachable, it retains the last valid route. Camera counts are simulated independently by each backend; the game does not connect to live Tampere cameras.
+
+A separate single-replica coordinator serializes writes to a persistent Compose volume. The phone decodes photos and camera frames locally. The coordinator receives an anonymous browser cookie, route IDs and scanned locations.
 
 ```sh
 node --test trail/game.test.mjs
@@ -41,4 +48,4 @@ node scripts/trail-browser.mjs
 node scripts/browser.mjs --docker-failover
 ```
 
-CI deliberately forces a one-gift pool and a winning draw to test rarity/cap logic without a flaky random test; the Compose defaults above are unchanged.
+CI forces a one-gift pool and a winning draw to test the game without depending on luck. These overrides don't change the Compose defaults.

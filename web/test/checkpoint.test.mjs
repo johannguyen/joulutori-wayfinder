@@ -9,11 +9,12 @@ test('converts only same-origin known labels; keeps valid destination',()=>{
     assert.equal(checkpointLink(payload,base),null);
 });
 
-test('trail reader accepts same-site stage labels but rejects cross-site and duplicate IDs', async()=>{
+test('trail reader accepts only same-site stall/gate labels and rejects junction IDs', async()=>{
   const {trailScanLink}=await import('../src/checkpoint-link.js');
   const base='http://phone.test:7990';
   assert.equal(trailScanLink(base+'/?scan=gate-stage',base,'start'),'/?start=gate-stage');
-  assert.equal(trailScanLink(base+'/?scan=front-24',base,'next'),'/?scan=front-24');
+  assert.equal(trailScanLink(base+'/?scan=stall-24',base,'next'),'/?scan=stall-24');
+  assert.equal(trailScanLink(base+'/?scan=front-24',base,'next'),null);
   assert.equal(trailScanLink(base+'/?scan=front-24',base,'start'),null);
   assert.equal(trailScanLink(base+'/?scan=front-24&start=gate-stage',base,'next'),null);
   assert.equal(trailScanLink('https://outside.test/?scan=front-24',base,'next'),null);

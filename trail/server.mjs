@@ -3,10 +3,13 @@ import {createServer} from 'node:http';
 import {readFileSync,writeFileSync,renameSync,mkdirSync,unlinkSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {createGame} from './game.mjs';
+import {createRoundPlanner} from './routing.mjs';
 const store=process.env.TRAIL_STORE??'/state/trail.json';
 mkdirSync(dirname(store),{recursive:true});
 const bounded=(value,defaultValue,max)=>value===undefined?defaultValue:Math.max(0,Math.min(max,Number.parseInt(value,10)||0));
-const game=createGame(JSON.parse(readFileSync(process.env.MARKET_FILE??'/app/data/market.json','utf8')),{
+const graph=JSON.parse(readFileSync(process.env.MARKET_FILE??'/app/data/market.json','utf8'));
+const planner=createRoundPlanner(graph,{endpoints:{rust:process.env.TRAIL_RUST_URL??'http://rust:7991',dotnet:process.env.TRAIL_DOTNET_URL??'http://dotnet:7992'}});
+const game=createGame(graph,{
   cap:bounded(process.env.GIFT_DAILY_CAP,10,100),
   odds:bounded(process.env.GIFT_ODDS_PER_40000,10,40000),
   load:()=>{try{return JSON.parse(readFileSync(store,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}},
@@ -16,7 +19,7 @@ const game=createGame(JSON.parse(readFileSync(process.env.MARKET_FILE??'/app/dat
     catch(error){try{unlinkSync(temp);}catch{} throw error;}
   }
 });
-const methods={start:game.start,resume:game.resume,scan:game.scan};
+
 function json(res,status,body){if(!res.headersSent)res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(JSON.stringify(body));}
 function browserId(req,res){
   const existing=(req.headers.cookie??'').match(/(?:^|;\s*)trail_browser=([a-f0-9]{32})(?:;|$)/)?.[1];
@@ -28,7 +31,6 @@ function browserId(req,res){
 }
 const server=createServer(async(req,res)=>{
   try{
-    if(req.url==='/api/trail/pool'&&req.method==='GET'){browserId(req,res);return json(res,200,game.pool());}
     const route=/^\/api\/trail\/(start|resume|scan)$/.exec(req.url);
     if(!route||req.method!=='POST')return json(res,404,{error:'Unknown trail endpoint'});
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return json(res,415,{error:'Use application/json'});
@@ -36,7 +38,19 @@ const server=createServer(async(req,res)=>{
     for await(const part of req){bytes+=part.length;if(bytes>16000){json(res,413,{error:'Trail request too large'});return;}body+=part;}
     let input;try{input=JSON.parse(body);}catch{return json(res,400,{error:'Invalid JSON'});}
     if(!input||typeof input!=='object'||Array.isArray(input))return json(res,400,{error:'Invalid trail request'});
-    return json(res,200,methods[route[1]]({...input,player:browserId(req,res)}));
+    const player=browserId(req,res),mode=req.headers['x-trail-routing-mode'];
+    if(route[1]==='start'){
+      const {start,preferred}=input,force=input.force===true;
+      const previous=!force&&game.existing({start,player});
+      if(previous)return json(res,200,previous);
+      const plan=await planner.start({start,preferred,mode});
+      return json(res,200,game.start({...plan,player,force}));
+    }
+    if(route[1]==='resume')return json(res,200,game.resume({...input,player}));
+    const point=game.prepareScan({...input,player});
+    let refreshedRoute;
+    if(point){try{refreshedRoute=await planner.route({...point,mode});}catch{ /* Use the last valid route if routing is temporarily unavailable. */ }}
+    return json(res,200,game.scan({...input,player,route:refreshedRoute,rerouteAttempted:!!point}));
   }catch(error){if(!error.status)console.warn('Trail operation unavailable:',error.code??error.name);return json(res,error.status??503,{error:error.status?error.message:'Trail is temporarily unavailable. A failed scan is never charged or consumed.'});}
 });
 server.requestTimeout=10000;
