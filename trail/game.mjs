@@ -107,6 +107,19 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
       });
     },
     resume({token,player}){const s=current();return view(s,token,session(s,token,player));},
+    finishTest({token,index,player}){
+      const s=current(), j=session(s,token,player);
+      if(index===j.index-1&&j.history[index]?.testFinish===true)return view(s,token,j,true);
+      if(!Number.isInteger(index)||index<0||index!==j.index||index!==j.legs.length-1)
+        throw fail(409,'The mystery QR is not the next stop.');
+      return update(next=>{
+        const walk=session(next,token,player);
+        // This is a practice arrival, not a verified QR scan or gift entry.
+        walk.history.push({checkpoint:walk.legs[index].checkpoint,won:false,routeRefreshed:false,testFinish:true});
+        walk.index++;
+        return view(next,token,walk);
+      });
+    },
     prepareScan({token,checkpoint,index,player}){
       const s=current(),j=session(s,token,player);
       if(!Number.isInteger(index)||typeof checkpoint!=='string'||!idPattern.test(checkpoint))throw fail(400,'Invalid checkpoint scan.');

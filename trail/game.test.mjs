@@ -134,3 +134,23 @@ test('fresh MQTT captures are fetched for every leg and shared unchanged on fail
   assert.equal(offline.cameraAt,null);
   assert.equal(requests.at(-1)[1].areas,null);
 });
+
+test('localhost test arrival reveals the mystery only at the final stop and does not enter the gift draw',()=>{
+  let saved,rolls=0;
+  const game=createGame(graph,{pick:()=>0,roll:()=>{rolls++;return 39999;},load:()=>saved,save:s=>{saved=s;}});
+  const first=game.start(input(1));
+  assert.throws(()=>game.finishTest({token:first.token,player:player(1),index:0}),{status:409});
+  const final=game.scan(scan(first,1,'stall-1',0));
+  assert.equal(final.next.mystery,true);
+  assert.equal(final.destination,undefined);
+  assert.throws(()=>game.finishTest({token:final.token,player:player(2),index:1}),{status:404});
+  const visited=structuredClone(saved.visited),before=rolls;
+  const done=game.finishTest({token:final.token,player:player(1),index:1});
+  assert.equal(done.complete,true);
+  assert.equal(done.destination,input(1).to);
+  assert.equal(done.stamp.testFinish,true);
+  assert.equal(done.stamp.won,false);
+  assert.deepEqual(saved.visited,visited);
+  assert.equal(rolls,before);
+  assert.equal(game.finishTest({token:final.token,player:player(1),index:1}).replayed,true);
+});

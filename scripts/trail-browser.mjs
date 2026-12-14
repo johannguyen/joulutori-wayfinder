@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import QRCode from 'qrcode';
 
 const origin=new URL(process.env.WAYFINDER_URL??'http://localhost:7990').origin;
+const local=['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
 const options={...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})};
 const args=process.env.CHROMIUM_NO_SANDBOX==='1'?['--no-sandbox','--disable-dev-shm-usage']:[];
 const browser=await chromium.launch({...options,args});
@@ -141,7 +142,8 @@ try {
   const demoStep=await (await demoScan).json();
   assert.equal(demoStep.index,1);
   assert.equal(demoStep.marker,expected);
-  await desktop.getByRole('button',{name:'Close demo controls'}).click();
+  if(local)await desktop.getByRole('dialog',{name:'Demo & setup'}).waitFor({state:'hidden'});
+  else await desktop.getByRole('button',{name:'Close demo controls'}).click();
   await desktop.getByText('1 checkpoint stamped').waitFor();
   assert(await desktop.evaluate(()=>document.documentElement.scrollHeight<=innerHeight));
 
@@ -180,6 +182,40 @@ try {
   await mapPhone.locator('[data-leg-index="1"]').waitFor();
   await mapPhone.waitForURL(origin+'/game');
   assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
+  // Plain localhost /game (no tabletop query) can start, check in, and finish using the picker.
+  if(local){
+  const localPhone=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true});
+  localPhone.on('pageerror',error=>errors.push(error));
+  await localPhone.goto(origin+'/game');
+  const menu=localPhone.getByRole('button',{name:'Demo & setup',exact:true});
+  const picker=localPhone.getByRole('dialog',{name:'Demo & setup'});
+  const selected=picker.getByLabel('Sign location');
+  const fakeScan=picker.getByRole('button',{name:'Scan selected QR'});
+  await menu.tap();
+  await picker.waitFor();
+  await selected.selectOption('gate-kauppakatu');
+  const testStarted=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
+  await fakeScan.tap();
+  let view=await (await testStarted).json();
+  assert.equal(view.marker,'gate-kauppakatu');
+  await picker.waitFor({state:'hidden'});
+  assert.equal(new URL(localPhone.url()).search,'');
+  for(let n=0;!view.complete&&n<60;n++){
+    await menu.tap();
+    await picker.waitFor();
+    assert.equal(await selected.inputValue(),view.next.mystery?'test-mystery':view.next.checkpoint);
+    const testScan=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
+    await fakeScan.tap();
+    const res=await testScan;
+    assert.equal(res.status(),200);
+    view=await res.json();
+    await picker.waitFor({state:'hidden'});
+  }
+  assert(view.complete);
+  assert.equal(view.stamp.testFinish,true);
+  assert.equal(view.stamp.won,false);
+  await localPhone.getByRole('heading',{name:'You found '+view.destination.replace('stall-','Stall ')+'!'}).waitFor();
+  }
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
 } finally {await browser.close();}

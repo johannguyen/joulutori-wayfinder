@@ -23,6 +23,9 @@ if(pauseURL.pathname==='/game.html'||(pauseURL.pathname==='/'&&(query.has('scan'
 const initialScan=query.get('scan'), initialStart=query.get('start');
 const mapView=pauseURL.pathname==='/game';
 const tabletop=mapView&&query.get('demo')==='1';
+const localhost=mapView&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const pickerEnabled=localhost||tabletop;
+const mysteryTest='test-mystery';
 const gameURL=tabletop?'/game?demo=1':'/game';
 const cleanURL=()=>history.replaceState(null,'',mapView?gameURL:'/');
 const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
@@ -159,9 +162,16 @@ function Game(){
 
   async function scanHere(sign){
     setScanMode(null);
-    if(busy||!validSign(sign))return;
+    const testArrival=localhost&&sign===mysteryTest&&journey?.next?.mystery;
+    if(busy||(!testArrival&&!validSign(sign)))return;
     setBusy(true);setRetry(false);setNotice('');
-    try{setJourney(await applyScan(journey,sign,{newRound:!!journey?.complete}));}
+    try{
+      const updated=testArrival
+        ? await gameCall('scan',{token:journey.token,index:journey.index,testFinish:true})
+        : await applyScan(journey,sign,{newRound:!!journey?.complete});
+      setJourney(updated);
+      if(localhost&&updated!==journey)demoDrawer.current?.close();
+    }
     catch(error){setNotice(error.message);}
     finally{setBusy(false);}
   }
@@ -213,13 +223,14 @@ function Game(){
     finally{setPrinting(false);}
   }
   const next=index.get(journey?.next?.checkpoint);
+  const canTestArrival=localhost&&journey?.next?.mystery;
   const labels=<section className="trail-card labels">
-        <p className="kicker">TABLETOP DEMO · QR SIGNS</p><h2>{mapView?'Simulate a checkpoint scan':'Put the signs on your route'}</h2>
-        <p>{mapView?'Choose the sign you would scan in person. The same checkpoint rules apply.':'Print the signs for a walk-through, or scan the selected sign right here without a camera.'}</p>
+        {!mapView&&<><h2>QR signs</h2><p>Print the signs or test a scan without a camera.</p></>}
         <label htmlFor="demo-label">Sign location</label><select id="demo-label" value={labelId} onChange={e=>setLabelId(e.target.value)}>
+          {canTestArrival&&<option value={mysteryTest}>Mystery QR (test)</option>}
           {signs.map(n=><option value={n.id} key={n.id}>{labelFor(n)}</option>)}</select>
         {!mapView&&qr&&<div className="qr-box"><img src={qr} alt={'QR sign for '+labelFor(index.get(labelId))}/><a href={qr} download={labelId+'.png'} className="text-link">Download QR</a></div>}
-        <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
+        <button type="button" className="gold-button" disabled={busy||!(validSign(labelId)||(canTestArrival&&labelId===mysteryTest))} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
         {!mapView&&<button className="quiet-button print-button" onClick={printLabels} disabled={printing}>{printing?'Preparing signs…':'Print all demo signs'}</button>}
       </section>;
   const scanner=scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>;
@@ -229,7 +240,10 @@ function Game(){
     const heading=journey?.complete?'You found '+labelFor(index.get(journey.destination))+'!':
       active?journey.next?.mystery?'Mystery stall':labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
     const stamp=journey?`${journey.index} ${journey.index===1?'checkpoint':'checkpoints'} stamped`:'';
-    function openDemo(){demoDrawer.current.showModal();}
+    function openDemo(){
+      if(localhost)setLabelId(canTestArrival?mysteryTest:journey?.next?.checkpoint??journey?.marker??'gate-kauppakatu');
+      demoDrawer.current.showModal();
+    }
     return <div className="parchment-game">
       <main className="game-stage">
         <section className="game-target" data-leg-index={journey?.index} data-next-checkpoint={journey?.next?.checkpoint} data-mystery={journey?.next?.mystery?'true':undefined}>
@@ -257,7 +271,7 @@ function Game(){
       <dialog ref={demoDrawer} className="game-demo" aria-labelledby="demo-heading">
         <div className="game-demo-title"><h2 id="demo-heading">Demo &amp; setup</h2><form method="dialog"><button type="submit" className="quiet-button" aria-label="Close demo controls">Close</button></form></div>
         <p><a href="/">QR signs &amp; setup</a> · <a href="/planner.html">Developer route lab</a></p>
-        {tabletop?labels:<a className="quiet-button" href="/game?demo=1">Open tabletop mode</a>}
+        {pickerEnabled?labels:<a className="quiet-button" href="/game?demo=1">Open tabletop mode</a>}
         {journey&&<button type="button" className="quiet-button" onClick={()=>{demoDrawer.current.close();leave();}}>Leave trail</button>}
       </dialog>
       {scanner}

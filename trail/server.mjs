@@ -47,6 +47,10 @@ const server=createServer(async(req,res)=>{
       return json(res,200,game.start({...plan,player,force}));
     }
     if(route[1]==='resume')return json(res,200,game.resume({...input,player}));
+    if(input.testFinish===true){
+      if(req.headers['x-trail-local-test']!=='1')return json(res,403,{error:'Test arrival is only available on localhost.'});
+      return json(res,200,game.finishTest({token:input.token,index:input.index,player}));
+    }
     const point=game.prepareScan({...input,player});
     let refreshedRoute;
     if(point){try{refreshedRoute=await planner.route({...point,mode});}catch{ /* Use the last valid route if routing is temporarily unavailable. */ }}
