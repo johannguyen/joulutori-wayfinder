@@ -5,6 +5,7 @@ import market from '../../data/market.json';
 import './trail.css';
 import './game-map.css';
 import {GameScanner} from './game-scanner.jsx';
+import {printedTrailURL} from './checkpoint-link.js';
 
 const stateKey='joulutori.trail.token';
 const backendKey='joulutori-wayfinder.backend';
@@ -13,6 +14,11 @@ function get(key){try{return localStorage.getItem(key);}catch{return sessionMemo
 function set(key,value){sessionMemory[key]=value;try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}}
 const pauseURL=new URL(location.href);
 const query=pauseURL.searchParams;
+// Old printed URLs remain valid and open the new map even in the native phone camera.
+if(pauseURL.pathname==='/'&&(query.has('scan')||query.has('start'))){
+  pauseURL.pathname='/game.html';
+  history.replaceState(null,'',pauseURL.pathname+pauseURL.search);
+}
 const initialScan=query.get('scan'), initialStart=query.get('start');
 const mapView=pauseURL.pathname==='/game.html';
 const tabletop=mapView&&query.get('demo')==='1';
@@ -97,7 +103,7 @@ function Game(){
   const [printable,setPrintable]=useState([]),[printing,setPrinting]=useState(false);
   const index=useMemo(()=>new Map(market.nodes.map(n=>[n.id,n])),[]);
   const signs=useMemo(()=>market.nodes.filter(n=>n.kind==='stall'||n.kind==='gate').sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})),[]);
-  const qrUrl=id=>new URL('/game.html?'+new URLSearchParams({scan:id}),location.origin).href;
+  const qrUrl=id=>printedTrailURL(id,location.origin);
   const validSign=id=>['stall','gate'].includes(index.get(id)?.kind);
   function engine(){
     try{const b=sessionStorage.getItem(backendKey);if(b==='rust'||b==='dotnet')return b;}catch{}

@@ -25,3 +25,8 @@ export function trailScanLink(payload, origin, mode, view) {
   const map=view==='map'||view==='demo'||url.pathname==='/game.html';
   return (map?'/game.html':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
 }
+
+/** Printed labels use a stable entry URL, independent of the game page or round. */
+export function printedTrailURL(sign,origin){
+  return new URL('/?'+new URLSearchParams({scan:sign}),origin).href;
+}

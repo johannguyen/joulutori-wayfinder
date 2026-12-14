@@ -30,6 +30,7 @@ try {
   await page.goto(origin+'/?scan=gate-kauppakatu');
   const firstView=await (await started).json();
   checkHidden(firstView);
+  await page.waitForURL(origin+'/game.html');
   const {token}=firstView;
   assert.match(firstView.next.checkpoint,/^(stall-|gate-)/);
   assert.equal((await page.getByText('gifts remaining').count()),0);
@@ -44,7 +45,7 @@ try {
   await page.goto(origin+'/?scan='+actual.to);
   await page.getByText('That isn’t the next checkpoint.').waitFor();
   assert.equal(await marker.getAttribute('data-next-checkpoint'),first);
-  await page.getByRole('link',{name:'Scan the next checkpoint'}).tap();
+  await page.getByRole('button',{name:'Check in',exact:true}).tap();
   const pic=await QRCode.toBuffer(origin+'/?scan='+first,{width:350});
   const firstScan=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
   await page.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:pic});
@@ -85,7 +86,9 @@ try {
     assert.equal(Object.keys(readPrivateTestState().gifts).length,1);
   }
   const restarting=page.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
-  await page.getByRole('button',{name:'Play again from here'}).tap();
+  await page.getByRole('button',{name:'Start',exact:true}).tap();
+  const replayQR=await QRCode.toBuffer(origin+'/?scan='+actual.to,{width:350});
+  await page.getByRole('dialog',{name:'Scan a starting sign'}).locator('input[type=file]').setInputFiles({name:'arrival.png',mimeType:'image/png',buffer:replayQR});
   const second=await (await restarting).json();
   checkHidden(second);
   assert.notEqual(second.token,token);
@@ -169,7 +172,7 @@ const videoPath=join(temp,'qr.y4m');
 let cameraBrowser;
 try{
   const side=300;
-  const modules=QRCode.create(origin+'/game.html?scan=gate-north',{errorCorrectionLevel:'M'}).modules;
+  const modules=QRCode.create(origin+'/?scan=gate-north',{errorCorrectionLevel:'M'}).modules;
   const stride=Math.floor(side/(modules.size+8));
   const pad=Math.floor((side-modules.size*stride)/2);
   const y=Buffer.alloc(side*side,235),uv=Buffer.alloc(side*side/2,128);
