@@ -42,6 +42,17 @@ The browser app uses strict TypeScript. `web/src/features/` contains the trail, 
 
 React/Vite runs the game and local QR reader. Rust (Axum) and ASP.NET Core MVC each expose the same `/api/trail/{start,resume,scan,leave}` endpoints and calculate their own routes. Nginx chooses the engine on port 7990, remembers the browser's preference, and fails over to the peer if it cannot connect. Ports 7991 and 7992 stay pinned. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If no route can be calculated, no scan or prize is consumed and the current leg remains available to retry. Repeat rounds prefer stalls this anonymous browser has not actually scanned, including for checkpoint sampling where the route passes unvisited stalls. Starting and check-in scans count; a path drawn past a stall is not a recorded visit. Existing 24-hour anonymous browser identifiers are reused, and the separate visit history expires after 36 hours without a recorded stall visit. There are no accounts or phone-location records.
 
+### Configure gifts
+
+Copy `.env.example` to `.env` next to `compose.yaml` (or edit your existing `.env`):
+
+```dotenv
+GIFT_ODDS=0.05
+GIFT_DAILY_CAP=10
+```
+
+`GIFT_ODDS` is a percentage without the percent sign. `0.05` means 0.05%; `100` guarantees the first eligible draw when the pool is full. `GIFT_DAILY_CAP` is an integer from 0 to 100. Set it to `0` to turn prizes off. Apply changes with `docker compose up --build -d`; don't delete the volumes. Values exported in your shell override `.env`.
+
 ### Test gift redemption
 
 1. On a disposable demo database, start Compose with a staff key and a guaranteed first eligible win:
