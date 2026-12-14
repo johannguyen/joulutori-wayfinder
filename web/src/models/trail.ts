@@ -15,6 +15,8 @@ export interface TrailStamp {
 export interface TrailGift {
   name: string;
   code: string;
+  receipt: string;
+  day: string;
 }
 export interface TrailRound {
   token: string;

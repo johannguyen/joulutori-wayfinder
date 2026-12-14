@@ -4,9 +4,12 @@ jobs:
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 18
+    env:
+      # Non-secret key for disposable CI containers only.
+      GIFT_STAFF_TOKEN: 'c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1'
     steps:
       - uses: actions/checkout@v4
-      - run: GIFT_DAILY_CAP=1 GIFT_ODDS_PER_40000=40000 docker compose up --build -d
+      - run: GIFT_DAILY_CAP=1 GIFT_ODDS=100 docker compose up --build -d
       - run: node scripts/generate-market.mjs --check && node --test scripts/market-geometry.test.mjs
       - run: node scripts/smoke.mjs && node scripts/camera-smoke.mjs
       - run: node scripts/stress-sessions.mjs 40000

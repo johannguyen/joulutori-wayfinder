@@ -30,17 +30,41 @@ For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localho
 ## Private operator settings
 
 - The pool is not shown in the game or returned by the public game API. No minimum number of gifts is promised or reserved. There is a **hard cap of 10 demo gifts per Helsinki calendar day** across all routing modes.
-- Default odds start at **10/40,000 per eligible scan**, dropping as gifts are awarded. Unused gift slots increase the next day's odds and carry forward across quiet days. Carryover boosts odds only: it never raises the daily issuance cap. Odds cannot exceed 100% and are zero once today's cap is reached.
+- Default odds start at **0.05% per eligible scan**, dropping as gifts are awarded. Unused gift slots increase the next day's odds and carry forward across quiet days. Carryover boosts odds only: it never raises the daily issuance cap. Odds cannot exceed 100% and are zero once today's cap is reached.
 - Repeat visits to a checkpoint on the same day don't roll again; a player can win more than once at different eligible checkpoints. A host-scoped browser cookie shares eligibility across all three ports. Studio overrides: `GIFT_DAILY_CAP` defaults to 10 and `GIFT_ODDS_PER_40000` defaults to 10.
 - All awards are fake. Printed codes can be copied and browser identity can be reset. A real program would need controlled markers, fraud controls, staffed redemption and organizer approval.
 
-To make wins easier to demonstrate, set `GIFT_ODDS_PER_40000=4000` in your local `.env` file for a 10% starting chance, then run `docker compose up --build -d`. Use `40000` for a 100% starting chance when the pool is full. The rate still falls when gifts are awarded and is never shown in the game. Remove the override to restore the default.
+To make wins easier to demonstrate, set `GIFT_ODDS=10` in your local `.env` file for a 10% starting chance, then run `docker compose up --build -d`. Use `100` for a 100% starting chance when the pool is full. The rate still falls when gifts are awarded and is never shown in the game. Remove the override to restore the 0.05% default. `GIFT_ODDS` replaces `GIFT_ODDS_PER_40000`; remove the old setting and divide its value by 400 if you want to keep those odds.
 
 ## Architecture and tests
 
 The browser app uses strict TypeScript. `web/src/features/` contains the trail, QR checkpoint and planner pages; React views are `.tsx`. `web/src/services/` contains the typed API clients, QR/link handling and route/map helpers. Shared data contracts live in `web/src/models/`. The frontend image runs `npm run typecheck` and the unit tests before compiling the Vite bundle.
 
 React/Vite runs the game and local QR reader. Rust (Axum) and ASP.NET Core MVC each expose the same `/api/trail/{start,resume,scan,leave}` endpoints and calculate their own routes. Nginx chooses the engine on port 7990, remembers the browser's preference, and fails over to the peer if it cannot connect. Ports 7991 and 7992 stay pinned. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If no route can be calculated, no scan or prize is consumed and the current leg remains available to retry. Repeat rounds prefer stalls this anonymous browser has not actually scanned, including for checkpoint sampling where the route passes unvisited stalls. Starting and check-in scans count; a path drawn past a stall is not a recorded visit. Existing 24-hour anonymous browser identifiers are reused, and the separate visit history expires after 36 hours without a recorded stall visit. There are no accounts or phone-location records.
+
+### Configure gifts
+
+Copy `.env.example` to `.env` next to `compose.yaml` (or edit your existing `.env`):
+
+```dotenv
+GIFT_ODDS=0.05
+GIFT_DAILY_CAP=10
+```
+
+`GIFT_ODDS` is a percentage without the percent sign. `0.05` means 0.05%; `100` guarantees the first eligible draw when the pool is full. `GIFT_DAILY_CAP` is an integer from 0 to 100. Set it to `0` to turn prizes off. Apply changes with `docker compose up --build -d`; don't delete the volumes. Values exported in your shell override `.env`.
+
+### Test gift redemption
+
+1. On a disposable demo database, start Compose with a staff key and a guaranteed first eligible win:
+   ```sh
+   export GIFT_STAFF_TOKEN="$(openssl rand -hex 32)"
+   GIFT_DAILY_CAP=1 GIFT_ODDS=100 BIND_ADDRESS=127.0.0.1 docker compose up --build -d
+   ```
+   Keep the key privately in your shell; enter it on the staff page. If today's cap is already used, use a fresh Compose project with separate volumes.
+2. Start a tabletop round and scan its next checkpoint. The winning dialog shows the gift and its QR. Select **Save QR** to download a PNG.
+3. At `http://localhost:7990/admin/gifts`, enter the staff key, then scan the gift QR or upload its saved PNG. Select **Redeem gift** to mark it used; hand over a gift only when the page confirms redemption. Copies and repeated scans cannot redeem it again, including across ports 7991 and 7992.
+
+The QR contains a random receipt, not player details. Redemption is disabled without a 32–128 character lowercase hex staff key. Use HTTPS for mobile live scanning and for staff credentials off localhost. The demo supports a saved PNG, not Apple or Google Wallet passes. Use a disposable project for forced odds; omit the odds override in regular use.
 
 Both engines use the same fresh camera-area snapshot and an advisory count of other active players assigned to each aisle segment. Only the currently revealed leg is reserved, in either direction, for 45 seconds to three minutes according to its length. A check-in replaces the reservation; leaving removes it immediately. New rounds prefer less-assigned destinations within a small random shortlist and route selection penalizes shared aisles when alternatives are practical. A short PostgreSQL transaction serializes writes against the latest committed reservations. Under contention, a backend can return a retryable 503 rather than queue indefinitely. Assignment forecasts are not camera counts or proof someone is in an aisle. If camera input disappears, the planner uses distance and remaining assignments without inventing camera observations. A single physical corridor may still be shared. At most one quarter of a segment's demo capacity is allocated to game routes, less when camera pressure rises or data is unavailable. The backends keep full segments out of the quiet route; if nothing viable remains, the game asks the player to wait and retry. Those are demonstration limits, not a surveyed safe capacity or a guarantee about real pedestrian conditions. The developer route lab retains its fixed synthetic scenarios for comparing algorithms.
 

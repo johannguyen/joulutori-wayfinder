@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import rawMarket from '../../../../data/market.json';
 import { required } from '../../dom.ts';
 import type { Market, MarketNode } from '../../models/market.ts';
-import type { ScanMode, TrailRound } from '../../models/trail.ts';
+import type { ScanMode, TrailGift, TrailRound } from '../../models/trail.ts';
 import { chooseBackend, rememberBackend } from '../../services/backend-preference.ts';
 import { printedTrailURL } from '../../services/checkpoint-links.ts';
 import { errorMessage, HttpError } from '../../services/http.ts';
@@ -12,6 +12,7 @@ import { validMarket } from '../../services/planner-api.ts';
 import { gameCall } from '../../services/trail-api.ts';
 import { labelFor } from '../../services/trail-map.ts';
 import { forgetRound, rememberRound, roundToken } from '../../services/trail-session.ts';
+import { PrizeReceipt } from './PrizeReceipt.tsx';
 import { GameScanner } from './GameScanner.tsx';
 import { TrailMap } from './TrailMap.tsx';
 import './trail.css';
@@ -48,6 +49,12 @@ function Game(){
   const [journey,setJourney]=useState<TrailRound | null>(null), [busy,setBusy]=useState(true), [notice,setNotice]=useState('');
   const [wrong,setWrong]=useState<string | null>(null), [retry,setRetry]=useState(false), [scanMode,setScanMode]=useState<ScanMode | null>(null);
   const [labelOpen,setLabelOpen]=useState(false),[labelId,setLabelId]=useState(initialScan??initialStart??'gate-kauppakatu'),[qr,setQr]=useState('');
+  const [openPrize,setOpenPrize]=useState<TrailGift | null>(null);
+  useEffect(()=>{
+    const latest=journey?.earned?.at(-1);
+    if(notice===giftWin&&latest)setOpenPrize(latest);
+  },[notice,journey]);
+  const prizeDialog=openPrize?<PrizeReceipt key={openPrize.receipt} gift={openPrize} close={()=>setOpenPrize(null)}/>:null;
   const demoDrawer=useRef<HTMLDialogElement>(null);
   const [printable,setPrintable]=useState<Array<[MarketNode, string]>>([]),[printing,setPrinting]=useState(false);
   const index=useMemo(()=>new Map(market.nodes.map(n=>[n.id,n])),[]);
@@ -220,9 +227,10 @@ function Game(){
         </section>
         <div className="game-dock">
           {status&&<p className={'game-status'+(status===giftWin?' game-win':'')} role="status">{status}</p>}
-          {!!journey?.earned?.length&&<p className="game-gift">
-            {journey.earned.map(gift=><span key={gift.code}>✦ {gift.name} · Demo code <strong>{gift.code}</strong></span>)}
-          </p>}
+          {!!journey?.earned?.length&&<div className="game-gift">
+            {journey.earned.map(gift=><button type="button" className="gift-link" key={gift.receipt} onClick={()=>setOpenPrize(gift)}>Gift QR</button>)}
+          </div>}
+          {prizeDialog}
           <button className="gold-button" type="button" disabled={busy}
             onClick={()=>retry?location.reload():setScanMode(active?'next':'start')}>{retry?'Retry':active?'Check in':'Start'}</button>
         </div>
@@ -254,7 +262,8 @@ function Game(){
           <p className="kicker">{journey.complete?'TRAIL COMPLETE':'NEXT CHECKPOINT · '+(journey.index+1)}</p>
           <h2>{journey.complete?completionTitle:'Go to '+labelFor(next)}</h2>
           <p className="stamp-progress">✦ {journey.index} {journey.index===1?'checkpoint':'checkpoints'} stamped</p>
-          {journey.earned?.map(gift=><div key={gift.code} className="gift" role="status"><strong>✦ {gift.name}</strong><p>Demo prize code: <b>{gift.code}</b>. No real redemption.</p></div>)}
+          {journey.earned?.map(gift=><button type="button" className="gift-link" key={gift.receipt} onClick={()=>setOpenPrize(gift)}>Gift QR</button>)}
+          {prizeDialog}
           {journey.complete?<><button className="gold-button" onClick={()=>replay(journey.marker)} disabled={busy}>Play again from here <span aria-hidden="true">→</span></button>
             <a className="text-link" href={scannerUrl('start')}>Scan a different location</a></>:<>
             <a className="gold-button" href={scannerUrl('next')}>Scan the next checkpoint <span aria-hidden="true">▦</span></a>

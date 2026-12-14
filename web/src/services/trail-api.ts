@@ -1,5 +1,6 @@
 import type { TrailRequests, TrailResponse, TrailRound } from '../models/trail.ts';
 import { isBackend, preferredBackend } from './backend-preference.ts';
+import { isReceiptId } from './gift-receipt.ts';
 import { HttpError, isFiniteNumber, isId, isRecord } from './http.ts';
 
 const unavailable = 'Secret Trail is unavailable. Try again shortly.';
@@ -18,7 +19,7 @@ export function validTrailRound(value: unknown): value is TrailRound {
   if (stamp !== null && (!isRecord(stamp) || !isId(stamp.checkpoint) || typeof stamp.won !== 'boolean'
       || typeof stamp.routeRefreshed !== 'boolean'
       || (stamp.previousRoute !== undefined && typeof stamp.previousRoute !== 'boolean'))) return false;
-  return earned === undefined || (Array.isArray(earned) && earned.every(g => isRecord(g) && isId(g.code) && isId(g.name)));
+  return earned === undefined || (Array.isArray(earned) && earned.every(g => isRecord(g) && isId(g.code) && isId(g.name) && isReceiptId(g.receipt) && typeof g.day === 'string'));
 }
 
 export async function gameCall<C extends keyof TrailRequests>(

@@ -5,10 +5,11 @@ interface QrReaderOptions {
   onCode(code: string): boolean;
   onStatus(message: string): void;
   badCodeMessage?: string;
+  cameraPrompt?: string;
 }
 
 // Frames stay on-device. Each reader owns and closes just its own video stream.
-export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is not a stall or gate sign for this game.'}: QrReaderOptions){
+export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is not a stall or gate sign for this game.',cameraPrompt='Point the camera at a stall or gate QR.'}: QrReaderOptions){
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
   let stream: MediaStream | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -47,7 +48,7 @@ export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is
       stream=next;video.srcObject=stream;video.hidden=false;
       await video.play();
       if(mine!==attempt)return;
-      onStatus('Point the camera at a stall or gate QR.');
+      onStatus(cameraPrompt);
       timer=setInterval(()=>{
         try{scan(video,video.videoWidth,video.videoHeight);}
         catch{stop();onStatus('Camera could not be read. Try a QR photo instead.');}
