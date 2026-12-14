@@ -17,19 +17,19 @@ const G={
 // Stall frontage (three-tuples give a measured offset to the sign on the aisle).
 // The first two values identify the point on the centerline.
 const F={
-  1:[198,190,202,185],2:[233,207,237,201],3:[276,231,283,223],4:[330,258,335,261],
+  1:[198,190,202,185],2:[233,207,237,201],3:[276,231,278,229],4:[333,273,339,274],
   5:[193,188,190,198],6:[224,202,220,211],7:[257,222,252,235],8:[298,242,291,253],
-  9:[343,326,330,326],10:[246,339,252,333],11:[211,341,212,330],12:[180,334,171,333],13:[169,405,159,407],
+  9:[343,326,335,326],10:[246,339,252,333],11:[211,341,212,330],12:[184,338,177,336],13:[170,401,163,403],
   14:[367,363,367,372],15:[300,381,308,390],16:[272,420,277,426],17:[254,455,263,461],18:[248,491,256,498],
-  19:[285,559,301,554],20:[342,559,343,553],21:[395,509,390,507],22:[409,468,397,468],
+  19:[285,559,296,558],20:[346,565,347,562],21:[395,509,390,507],22:[409,468,397,468],
   23:[407,428,396,427],24:[237,503,230,503],25:[245,542,237,541],26:[266,561,258,570],
-  27:[293,575,293,586],28:[327,578,322,588],29:[374,588,374,594],30:[380,560,393,566],
+  27:[293,575,293,586],28:[327,578,322,588],29:[374,588,374,591],30:[380,560,387,563],
   31:[395,528,406,530],32:[414,488,429,490],33:[413,440,435,440],
   34:[482,360,479,377],35:[509,432,507,432],36:[527,463,523,468],37:[548,477,543,488],
-  38:[574,493,566,506],39:[606,505,607,521],40:[653,515,651,532],
-  41:[654,501,655,496],42:[616,490,618,483],43:[581,477,581,469],44:[529,435,546,435],
+  38:[574,492,568,502],39:[603,500,604,518],40:[663,517,653,529],
+  41:[653,505,655,501],42:[620,499,620,492],43:[584,491,583,481],44:[529,435,540,435],
   45:[519,402,530,401],46:[521,364,526,365],47:[560,312,561,319],48:[608,308,608,312],
-  49:[655,326,649,333],50:[687,371,678,375],51:[690,413,678,413],52:[689,456,678,456],
+  49:[655,326,653,329],50:[687,371,678,375],51:[690,413,678,413],52:[689,456,678,456],
   53:[545,310,539,303],54:[567,295,560,286],55:[590,285,588,278],
 };
 const goods=["Gingerbread","Wool socks","Ceramic mugs","Hot berry juice","Wood ornaments","Paper stars","Roasted almonds","Candles","Cocoa","Handmade soap","Christmas cards","Jam","Crafts","Spice blends","Sweets","Art prints","Gingerbread","Wool socks","Ceramic mugs","Hot berry juice","Wood ornaments","Paper stars","Roasted almonds","Candles","Cocoa","Handmade soap","Christmas cards","Jam","Crafts","Spice blends","Sweets","Art prints","Gingerbread","Wool socks","Ceramic mugs","Hot berry juice","Wood ornaments","Paper stars","Roasted almonds","Candles","Cocoa","Handmade soap","Christmas cards","Jam","Crafts","Spice blends","Sweets","Art prints","Gingerbread","Wool socks","Ceramic mugs","Hot berry juice","Wood ornaments","Paper stars","Roasted almonds"];
@@ -72,12 +72,12 @@ function path(area,lane,...trace){
 const westFork=[351,294], cafeWest=[338,355], cafeMid=[417,354], donut=[516,378],
   northSpur=[533,322], fountainNorth=[316,366], fountainSouth=[191,481],
   southCenter=[407,378], northGateAisle=[629,301], eastArch=[685,345],
-  ringSouth=[681,514], stagePath=[856,529], innerWest=[375,548];
+  ringSouth=[681,514], innerWest=[375,548];
 
-path('northwest','west','gate-kauppakatu',5,1,6,2,7,3,8,4,[341,280],westFork,9,cafeWest);
-path('fountain','west',cafeWest,fountainNorth,[286,369],[266,351],10,11,[191,340],12,[170,367],13,[171,442],[174,461],fountainSouth,'gate-raatihuone');
+path('northwest','west','gate-kauppakatu',5,1,6,2,7,3,8,[309,253],[319,264],4,[343,281],westFork,9,cafeWest);
+path('fountain','west',cafeWest,fountainNorth,[286,369],[266,351],10,11,[191,340],12,[170,367],13,[169,434],[176,457],fountainSouth,'gate-raatihuone');
 path('fountain','west',fountainSouth,[229,485],24,25,26,27,28,[353,580],29,[386,587]);
-path('fountain','west',fountainNorth,15,[286,399],16,17,[247,475],18,[252,522],[269,543],19,[313,564],20,innerWest);
+path('fountain','west',fountainNorth,15,[286,399],16,17,[247,475],18,[252,522],[269,543],19,[313,569],[331,570],20,innerWest);
 path('south-aisle','cross',innerWest,30,[387,546],31,21,32,22,33,23,[411,402],southCenter);
 path('south-aisle','cross',innerWest,[353,567],[374,579],[386,587]);
 path('south-aisle','cross',fountainNorth,[344,361],14,[389,368],southCenter,cafeMid);
@@ -86,9 +86,8 @@ path('info','cross',westFork,[365,297],[365,323],[374,337],[402,344],cafeMid);
 path('north-market','east',donut,46,[520,354],[526,334],northSpur,53,47,54,55,[609,286],northGateAisle,'gate-north');
 path('north-market','east',northGateAisle,48,[635,307],49,[669,334],eastArch);
 path('northeast','east',eastArch,50,51,52,[687,480],ringSouth);
-path('market-ring','east',donut,[513,389],45,35,44,[530,452],36,37,[564,484],43,38,42,39,41,40,ringSouth);
-path('stage','east',ringSouth,[695,503],[727,484],[763,466],[817,457],[858,461],[902,453],[922,465],[910,497],[918,528],[923,555],[933,569],'gate-stage');
-path('stage','east',ringSouth,[703,522],[732,520],[768,521],[801,519],stagePath,[863,555],[896,558],[923,555]);
+path('market-ring','east',donut,[513,389],45,[516,412],35,44,[530,452],36,37,[564,484],38,43,39,42,41,40,ringSouth);
+path('stage','east',ringSouth,[705,515],[740,507],[772,501],[803,493],[830,491],[844,503],[849,519],[850,543],[855,562],[894,566],[923,566],[933,571],'gate-stage');
 for(const [key,area] of used)link(existing.get('front-'+key),existing.get('stall-'+key),area,'frontage');
 if(used.size!==55)throw Error('All 55 original QR stall IDs must remain available');
 const market={layoutVersion:3, width:1050,height:668,nodes,edges};

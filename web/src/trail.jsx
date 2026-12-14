@@ -44,7 +44,7 @@ function footprints(points){
     if(!len)continue;
     const n=Math.max(1,Math.floor(len/16));
     for(let j=0;j<n;j++){
-      const t=(j+.5)/n, off=marks.length%2===0?4:-4;
+      const t=(j+.5)/n, off=marks.length%2===0?3:-3;
       marks.push({side:off>0?1:-1,x:a.x+(b.x-a.x)*t-Math.sin(angle)*off,y:a.y+(b.y-a.y)*t+Math.cos(angle)*off,angle:angle*180/Math.PI+90});
     }
   }
@@ -90,11 +90,11 @@ function TrailMap({state,index}){
     <image className="market-image" href={mapImage} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" aria-hidden="true"/>
     {state?.next?.mystery&&last&&<circle cx={last.x} cy={last.y} r="37" fill="url(#mystery-wash)" aria-hidden="true"/>}
     {pts.length>1&&<>
-      <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="14" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
+      <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="10" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
       <polyline points={line} fill="none" stroke="#564224" strokeWidth="1.25" strokeDasharray="2 7" strokeLinejoin="round"/>
       {marks.map(({x,y,angle,side},i)=><g key={i} className="shoeprint" transform={'translate('+x+' '+y+') rotate('+angle+')'}
         style={{'--step-delay':i*cadence+'ms','--walk-cycle':marks.length*cadence+1800+'ms'}} fill="#302115" aria-hidden="true">
-        <g transform={'scale('+side+' 1)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
+        <g transform={'scale('+(side*.75)+' .75)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
           <path d="M-2.6-4.8h5.3m-5.1 2.2h4.5" stroke="#f0d7a1" strokeWidth=".55" opacity=".56"/></g>
       </g>)}
     </>}

@@ -1,5 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {inflateSync} from 'node:zlib';
+import mask from '../data/walkability-mask.json' with {type:'json'};
 import graph from '../data/market.json' with {type:'json'};
 import boundary from '../data/visitor-boundary.json' with {type:'json'};
 
@@ -31,4 +35,32 @@ test('all route segments are within the market outline and all original signs ar
       assert.deepEqual(links.get('stall-'+i),['front-'+i]);
     }
   }
+});
+
+test('every aisle clears the mapped stall and venue footprints, including both fountains',()=>{
+  const {width,height,encoding,sha256,obstacles}=mask;
+  assert.equal(encoding,'deflate-packed-bits-msb');
+  assert.equal(createHash('sha256').update(readFileSync(new URL('../web/assets/joulutori-2026.webp',import.meta.url))).digest('hex'),sha256);
+  const bytes=inflateSync(Buffer.from(obstacles,'base64'));
+  assert.equal(bytes.length,Math.ceil(width*height/8));
+  const blocked=(x,y)=>{
+    if(x<0||y<0||x>=width||y>=height)return true;
+    const i=y*width+x;
+    return (bytes[i>>3]&(128>>(i&7)))!==0;
+  };
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  for(const edge of graph.edges){
+    const a=nodes.get(edge.a),b=nodes.get(edge.b),n=Math.ceil(2*Math.hypot(a.x-b.x,a.y-b.y));
+    const radius=edge.lane==='frontage'?3:6;
+    for(let i=0;i<=n;i++){
+      const x=Math.round(a.x+(b.x-a.x)*i/n),y=Math.round(a.y+(b.y-a.y)*i/n);
+      for(let dx=1-radius;dx<radius;dx++)for(let dy=1-radius;dy<radius;dy++){
+        if(dx*dx+dy*dy>=radius*radius)continue;
+        assert(!blocked(x+dx,y+dy),`${edge.id} ${a.id} → ${b.id} near (${x},${y})`);
+      }
+    }
+  }
+  // These bends were copied from Flow's café-to-north and Raatihuone traces.
+  for(const [x,y] of [[516,378],[520,354],[526,334],[533,322],[191,481],[176,457],[169,434],[170,401]])
+    assert(graph.nodes.some(n=>n.x===x&&n.y===y),`Missing original turn (${x},${y})`);
 });

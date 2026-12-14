@@ -2,7 +2,7 @@
 
 A mobile-first Christmas-market game. Scan a stall or gate sign to start a round. The server picks a random mystery stall, then chooses a quieter path using current simulated camera counts. The map reveals only the next stretch of footsteps. Scan the right stall or gate along that path to reveal the next stretch. Roughly 30% of the stall and gate signs the path passes are randomly chosen as checkpoints; arrival is a required scan on top of that. At each correct checkpoint, the server recalculates the quieter path from that sign using the latest camera counts. The final QR reveals the destination. Play again from that sign or scan another one.
 
-There is no account, purchase, live GPS or person recognition. The backdrop is the Tampere Joulutori 2026 map bundled by Joulutori Flow. The hand-traced aisle geometry is for this demo, not surveyed or approved for emergency navigation. Goods, crowds and gifts are simulated.
+There is no account, purchase, live GPS or person recognition. The backdrop is the Tampere Joulutori 2026 map bundled by Joulutori Flow. The aisle graph reuses Flow’s mapped turns and checks every new segment against the map’s fence and obstacle footprints, with clearance around each path. This is a check against the printed reference, not a survey of installed booths or approval for emergency navigation. Goods, crowds and gifts are simulated.
 
 ## Start the demo
 
