@@ -7,10 +7,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: GIFT_DAILY_CAP=1 GIFT_ODDS_PER_40000=40000 docker compose up --build -d
-      - run: node scripts/smoke.mjs
+      - run: node scripts/generate-market.mjs --check && node --test scripts/market-geometry.test.mjs
+      - run: node scripts/smoke.mjs && node scripts/camera-smoke.mjs
       - run: npm --prefix scripts ci
       - run: npm --prefix scripts exec -- playwright install --with-deps chromium
-      - run: node scripts/trail-browser.mjs --deterministic-gift
+      - run: node scripts/trail-browser.mjs --deterministic-gift --docker-camera
       - run: node scripts/browser.mjs --docker-failover
       - if: always()
         run: docker compose logs --no-color && docker compose down -v

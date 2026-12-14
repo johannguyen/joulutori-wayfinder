@@ -1,4 +1,23 @@
 services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-t", "wayfinder/health", "-n"]
+      interval: 3s
+      timeout: 2s
+      retries: 5
+  camera:
+    build: ./camera
+    environment:
+      MQTT_HOST: "${MQTT_HOST:-mqtt}"
+      MQTT_PORT: "${MQTT_PORT:-1883}"
+      MQTT_TOPIC_PREFIX: "${MQTT_TOPIC_PREFIX:-joulutori/cameras}"
+      CAMERA_SOURCE: "${CAMERA_SOURCE:-simulator}"
+    depends_on:
+      mqtt:
+        condition: service_healthy
   rust:
     build:
       context: .
@@ -12,6 +31,7 @@ services:
       context: .
       target: trail-runtime
     environment:
+      CAMERA_URL: "http://camera:7983"
       GIFT_DAILY_CAP: "${GIFT_DAILY_CAP:-10}"
       GIFT_ODDS_PER_40000: "${GIFT_ODDS_PER_40000:-10}"
     volumes:

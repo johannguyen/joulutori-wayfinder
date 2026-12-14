@@ -12,9 +12,12 @@ const heading=(a,b)=>['east','southeast','south','southwest','west','northwest',
 ];
 
 export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>randomInt(40000),pick=randomInt,load,save}){
+  const version=graph.layoutVersion??2;
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
   const edges=new Map(graph.edges.flatMap(e=>[[e.a+':'+e.b,e],[e.b+':'+e.a,e]]));
   let state=load()??emptyState(dayKey.format(now()));
+  // Old walk legs reference different paths. Keep gift/visit totals, but require a new walk.
+  state={...state,sessions:Object.fromEntries(Object.entries(state.sessions).filter(([,walk])=>walk.version===version))};
   const day=()=>dayKey.format(now());
   const browserGifts=(s,player)=>{const entry=s.gifts[player];return Array.isArray(entry)?entry:entry?[entry]:[];};
   const quantity=s=>Object.keys(s.gifts).reduce((sum,id)=>sum+browserGifts(s,id).length,0);
@@ -23,7 +26,7 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
   function current(){
     const today=day();
     if(state.day===today)return {...state,carry:state.carry??0};
-    const sessions=Object.fromEntries(Object.entries(state.sessions).filter(([,walk])=>walk.version===2&&now().getTime()-walk.created<36*3600000));
+    const sessions=Object.fromEntries(Object.entries(state.sessions).filter(([,walk])=>walk.version===version&&now().getTime()-walk.created<36*3600000));
     // Carry the unclaimed units of each elapsed market day without raising the daily issuance cap.
     return emptyState(today,Math.max(0,(state.carry??0)+elapsedDays(state.day,today)*cap-quantity(state)),sessions);
   }
@@ -75,20 +78,20 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
     const earned=browserGifts(s,j.player);
     return {token:t,...(complete?{destination:j.to}:{}),marker:j.index===0?j.start:j.legs[j.index-1].checkpoint,
       position:j.index===0?j.start:j.legs[j.index-1].anchor,
-      index:j.index,next:next??null,stamp:j.history[j.index-1]??null,complete,backend:j.backend,
+      index:j.index,next:next??null,cameraAt:j.cameraAt??null,stamp:j.history[j.index-1]??null,complete,backend:j.backend,
       ...(earned.length?{earned}:{}),replayed};
   }
   function session(s,token,player){
     const j=typeof token==='string'&&tokenPattern.test(token)?s.sessions[token]:null;
-    if(j?.player!==player||j.version!==2)throw fail(404,'This trail ended. Scan a sign to start again.');
+    if(j?.player!==player||j.version!==version)throw fail(404,'This trail ended. Scan a sign to start again.');
     return j;
   }
   function matches(s,player,start){
-    return Object.entries(s.sessions).find(([,j])=>j.version===2&&j.player===player&&j.start===start&&j.index<j.legs.length);
+    return Object.entries(s.sessions).find(([,j])=>j.version===version&&j.player===player&&j.start===start&&j.index<j.legs.length);
   }
   return {
     existing({player,start}){const s=current(),match=matches(s,player,start);return match?view(s,...match):null;},
-    start({player,start,to,path,backend,force=false}){
+    start({player,start,to,path,backend,cameraAt,force=false}){
       if(typeof player!=='string'||!devicePattern.test(player)||!pathIsValid(path,start,to)||
         !['stall','gate'].includes(nodes.get(start)?.kind)||nodes.get(to)?.kind!=='stall'||
         !['rust','dotnet'].includes(backend))
@@ -99,7 +102,7 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
         for(const [key,j] of Object.entries(s.sessions))if(j.player===player)delete s.sessions[key];
         if(Object.keys(s.sessions).length>=2000)throw fail(503,'Trail is busy. Please try again later.');
         const token=randomBytes(24).toString('hex');
-        const j={player,start,to,legs,backend,index:0,history:[],created:now().getTime(),version:2};s.sessions[token]=j;
+        const j={player,start,to,legs,backend,cameraAt,index:0,history:[],created:now().getTime(),version};s.sessions[token]=j;
         return view(s,token,j);
       });
     },
@@ -131,6 +134,7 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
           const rest=checkpointSteps(route.path,{exclude});
           walk.legs=[...walk.legs.slice(0,index+1),...rest];
           walk.backend=route.backend;
+          walk.cameraAt=route.cameraAt;
         }
         walk.history.push({checkpoint,won:win,routeRefreshed:accepted,...(rerouteAttempted&&!accepted?{previousRoute:true}:{})});
 

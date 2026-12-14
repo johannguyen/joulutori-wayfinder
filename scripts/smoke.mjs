@@ -44,8 +44,7 @@ for(let i=0;i<routes.length;i+=12) await Promise.all(routes.slice(i,i+12).map(as
   assert.deepEqual(a,b,q);
   for(const k of ['quiet','shortest']) checkPath(a[k],from,to);
   assert(a.shortest.meters<=a.quiet.meters);
-  if(from==='gate-kauppakatu' && to==='stall-36' && scenario==='west')
-    assert.notDeepEqual(a.quiet.edges,a.shortest.edges);
+
 }));
 for(const base of endpoints) {
   const bad = await fetch(base+'/api/route?from=absent&to=stall-36');

@@ -107,3 +107,30 @@ test('checkpoint count varies near 30% and uses unique signed points on the path
     assert(legs.slice(0,-1).every(l=>path.includes(l.anchor)&&l.checkpoint===l.anchor.replace('front-','stall-')));
   }
 });
+
+test('fresh MQTT captures are fetched for every leg and shared unchanged on failover',async()=>{
+  const keys=['northwest','info','north-market','northeast','fountain','south-aisle','market-ring','stage'];
+  const areas=Object.fromEntries(keys.map(key=>[key,2]));
+  const requests=[];
+  let now=12000,capture=11000;
+  const planner=createRoundPlanner(graph,{endpoints:{rust:'http://rust:7991',dotnet:'http://dotnet:7992'},
+    cameraUrl:'http://camera:7983',now:()=>now,pick:()=>0,lookup:async(url,init)=>{
+      requests.push([url,init?.body&&JSON.parse(init.body)]);
+      if(url.includes('camera'))return {ok:true,json:async()=>({source:'flow-mqtt',capturedAtMs:capture,counts:areas})};
+      if(url.includes('rust'))return {ok:false};
+      return {ok:true,json:async()=>({backend:'dotnet',quiet:{nodes:input(1).path}})};
+    }});
+  const first=await planner.start({start:'gate-stage',preferred:'rust'});
+  assert.equal(first.cameraAt,11000);
+  assert.deepEqual(requests.map(([url])=>new URL(url).pathname),['/counts','/internal/route','/internal/route']);
+  assert.deepEqual(requests[1][1].areas,areas);
+  assert.deepEqual(requests[1][1],requests[2][1]);
+  capture=12020;now=12500;areas['north-market']=36;
+  const next=await planner.route({start:'front-1',to:'stall-2',preferred:'dotnet'});
+  assert.equal(next.cameraAt,12020);
+  assert.equal(requests.at(-1)[1].areas['north-market'],36);
+  now=40000;
+  const offline=await planner.route({start:'front-1',to:'stall-2',preferred:'dotnet'});
+  assert.equal(offline.cameraAt,null);
+  assert.equal(requests.at(-1)[1].areas,null);
+});

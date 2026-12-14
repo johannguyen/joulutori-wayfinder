@@ -37,7 +37,7 @@ public sealed class MarketGraph
                 || edge.A is null || edge.B is null || edge.A == edge.B
                 || !map.TryGetValue(edge.A, out var a) || !map.TryGetValue(edge.B, out var b)
                 || edge.Meters is <= 0 or > 100_000 || edge.Capacity is <= 0 or > 1_000_000
-                || string.IsNullOrWhiteSpace(edge.Lane))
+                || string.IsNullOrWhiteSpace(edge.Lane) || !RoutePlanner.CameraAreas.Contains(edge.Area))
                 throw new InvalidDataException("Market edges require valid endpoints, unique IDs, distances and capacities.");
             a.Add(edge);
             b.Add(edge);

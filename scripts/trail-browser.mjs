@@ -34,15 +34,18 @@ try {
   const firstView=await (await started).json();
   checkHidden(firstView);
   await page.waitForURL(origin+'/game');
-  await page.getByRole('heading',{name:'How to play',exact:true}).waitFor();
-  await page.getByText('You’re already on the trail.').waitFor();
+  await page.getByText('Follow the footprints, then tap Check in at the next sign.',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Check in',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Start',exact:true}).count(),0);
   assert.equal(await page.getByRole('dialog').count(),0);
   const {token}=firstView;
   assert.match(firstView.next.checkpoint,/^(stall-|gate-)/);
   assert.equal((await page.getByText('gifts remaining').count()),0);
-  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight));
+  const mapImage=page.locator('svg image').first();
+  assert.match(await mapImage.getAttribute('href'),/joulutori-2026.*\.webp$/);
+  assert.equal(await mapImage.getAttribute('width'),'1050');
+  if(process.argv.includes('--docker-camera'))assert(Number.isSafeInteger(firstView.cameraAt));
 
   const actual=readPrivateTestState().sessions[token], first=actual.legs[0].checkpoint;
   assert.equal(firstView.next.checkpoint,first);
@@ -55,11 +58,13 @@ try {
   assert.equal(await marker.getAttribute('data-next-checkpoint'),first);
   await page.getByRole('button',{name:'Check in',exact:true}).tap();
   const pic=await QRCode.toBuffer(origin+'/?scan='+first,{width:350});
+  if(process.argv.includes('--docker-camera'))await page.waitForTimeout(2350);
   const firstScan=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
   await page.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:pic});
   const firstStep=await (await firstScan).json();
   assert.equal(firstStep.stamp.routeRefreshed,true);
-  await page.getByText('NEXT CHECKPOINT · 2').waitFor();
+  if(process.argv.includes('--docker-camera'))assert(firstStep.cameraAt>firstView.cameraAt,'Expected a newer MQTT capture');
+  await page.locator('[data-leg-index="1"]').waitFor();
   await page.goto(origin+'/?scan='+first);
   await page.getByText('Already stamped.').waitFor();
 
@@ -85,12 +90,12 @@ try {
       arrived=true;break;
     }else{
       checkHidden(step);assert.equal(step.stamp.routeRefreshed,true);
-      await page.getByText('NEXT CHECKPOINT · '+(i+2)).waitFor();
+      await page.locator('[data-leg-index="'+(i+1)+'"]').waitFor();
     }
   }
   assert(arrived,'The game must eventually arrive at the originally selected stall');
   if(process.argv.includes('--deterministic-gift')){
-    await page.getByText('Demo prize code:',{exact:false}).waitFor();
+    await page.getByText('Demo code',{exact:false}).waitFor();
     assert.equal(Object.keys(readPrivateTestState().gifts).length,1);
   }
   const restarting=page.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
@@ -102,7 +107,7 @@ try {
   assert.notEqual(second.token,token);
   assert.equal(second.marker,actual.to);
   assert.notEqual(readPrivateTestState().sessions[second.token].to,actual.to);
-  await page.getByText('New mystery round started.').waitFor();
+  await page.locator('[data-leg-index="0"]').waitFor();
 
   const desktop=await browser.newPage({viewport:{width:1440,height:960}});
   await desktop.goto(origin+'/');
@@ -121,10 +126,11 @@ try {
   await visibleRoute.waitFor();
   assert(await visibleRoute.locator('.shoeprint').count()>0);
   assert.equal(await visibleRoute.locator('.shoeprint').first().evaluate(e=>getComputedStyle(e).animationName),'walk-step');
-  assert.equal(await visibleRoute.locator(':scope > polyline').count(),0);
+  assert.equal(await visibleRoute.locator('[data-current-leg]').getAttribute('points'),demoGame.next.points.map(p=>p.x+','+p.y).join(' '));
   const demoWalk=readPrivateTestState().sessions[demoGame.token];
   const expected=demoWalk.legs[0].checkpoint;
   const incorrect=['stall-1','stall-2'].find(id=>id!==expected);
+  await desktop.getByRole('button',{name:'Demo & setup',exact:true}).click();
   await desktop.getByLabel('Sign location').selectOption(incorrect);
   await desktop.getByRole('button',{name:'Scan selected QR'}).click();
   await desktop.getByText('That isn’t the next checkpoint.').waitFor();
@@ -135,7 +141,9 @@ try {
   const demoStep=await (await demoScan).json();
   assert.equal(demoStep.index,1);
   assert.equal(demoStep.marker,expected);
+  await desktop.getByRole('button',{name:'Close demo controls'}).click();
   await desktop.getByText('1 checkpoint stamped').waitFor();
+  assert(await desktop.evaluate(()=>document.documentElement.scrollHeight<=innerHeight));
 
   const mapPhone=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   mapPhone.on('pageerror',error=>errors.push(error));
@@ -152,7 +160,7 @@ try {
   assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
   await mapPhone.getByRole('img',{name:/^Footsteps to/}).waitFor();
   assert.equal(await mapPhone.getByRole('button',{name:'Scan selected QR'}).count(),0);
-  assert(await mapPhone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert(await mapPhone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight));
   assert.equal(await mapPhone.locator('.shoeprint').first().evaluate(e=>getComputedStyle(e).animationName),'none');
   const checkin=mapPhone.getByRole('button',{name:'Check in',exact:true});
   const buttonBox=await checkin.boundingBox();
@@ -169,7 +177,7 @@ try {
   const phoneScan=mapPhone.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
   await checkCamera.locator('input[type=file]').setInputFiles({name:'next.png',mimeType:'image/png',buffer:nextImage});
   assert.equal((await (await phoneScan).json()).marker,phoneNext);
-  await mapPhone.getByText('1 checkpoint stamped').waitFor();
+  await mapPhone.locator('[data-leg-index="1"]').waitFor();
   await mapPhone.waitForURL(origin+'/game');
   assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
   assert.deepEqual(errors,[]);

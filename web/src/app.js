@@ -401,7 +401,7 @@ async function init() {
   }
   ui['plan-form'].addEventListener('submit', plan);
   const demoGate = state.index.get('gate-kauppakatu');
-  const demoStall = state.index.get('stall-36');
+  const demoStall = state.index.get('stall-15');
   if (demoGate && demoStall) {
     ui['sample-route'].disabled = false;
     ui['sample-route'].addEventListener('click', () => {

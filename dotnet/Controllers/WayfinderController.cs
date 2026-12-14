@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Wayfinder.Services;
+using Wayfinder.Models;
 
 namespace Wayfinder.Controllers;
 
@@ -24,5 +25,13 @@ public sealed class WayfinderController(MarketGraph graph, RoutePlanner planner)
         return result is null
             ? BadRequest(new { error = "Expected valid from, to and scenario; a connected path is required." })
             : Ok(result);
+    }
+    [HttpPost("/internal/route")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult CameraRoute([FromBody] CameraRouteRequest request)
+    {
+        var result = planner.PlanWithCamera(request);
+        return result is null ? BadRequest(new { error = "Expected valid start, destination and camera counts." }) : Ok(result);
     }
 }

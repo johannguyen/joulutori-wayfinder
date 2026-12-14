@@ -4,6 +4,7 @@ namespace Wayfinder.Services;
 
 public sealed class RoutePlanner(MarketGraph graph, TimeProvider time)
 {
+    internal static readonly string[] CameraAreas = ["northwest", "info", "north-market", "northeast", "fountain", "south-aisle", "market-ring", "stage"];
     private static readonly string[] Phases = ["west", "east", "calm"];
 
     private static readonly Comparer<(long Score, string Node)> Priority =
@@ -25,13 +26,33 @@ public sealed class RoutePlanner(MarketGraph graph, TimeProvider time)
             phase != "calm" && edge.Lane == phase
                 ? edge.Capacity + 4 + index * 3 % 7
                 : 2 + index * 3 % 5)).ToDictionary(p => p.Id, p => p.Item2, StringComparer.Ordinal);
+        return PlanWeighted(from, to, counts, "simulated", scenario, phase);
+    }
+
+    public RouteResponse? PlanWithCamera(CameraRouteRequest request)
+    {
+        if (request.From is null || request.To is null || !graph.Contains(request.From) || !graph.Contains(request.To))
+            return null;
+        var areas = request.Areas;
+        if (areas is not null && (areas.Count != CameraAreas.Length
+            || CameraAreas.Any(id => !areas.TryGetValue(id, out var count) || count is < 0 or > 10_000)))
+            return null;
+        var counts = graph.Edges.ToDictionary(edge => edge.Id,
+            edge => edge.Area == "info" || areas is null ? 0 : areas[edge.Area], StringComparer.Ordinal);
+        var source = areas is null ? "distance-only" : "flow-mqtt";
+        return PlanWeighted(request.From, request.To, counts, source, "camera", source);
+    }
+
+    private RouteResponse? PlanWeighted(string from, string to, IReadOnlyDictionary<string, int> counts,
+        string source, string scenario, string phase)
+    {
         var shortest = Find(from, to, edge => edge.Meters);
         var quiet = Find(from, to, edge =>
         {
             var crowdPenalty = (3L * edge.Meters * counts[edge.Id] + edge.Capacity - 1) / edge.Capacity;
             return edge.Meters + crowdPenalty;
         });
-        return shortest is null || quiet is null ? null : new RouteResponse("dotnet", "simulated", scenario, phase, counts, shortest, quiet);
+        return shortest is null || quiet is null ? null : new RouteResponse("dotnet", source, scenario, phase, counts, shortest, quiet);
     }
 
     private RoutePath? Find(string from, string to, Func<MarketEdge, long> weight)

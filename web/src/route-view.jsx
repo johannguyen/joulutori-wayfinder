@@ -1,4 +1,5 @@
 import React from 'react';
+import marketMap from '../assets/joulutori-2026.webp';
 import { createPortal } from 'react-dom';
 import { displayName, stallNumber } from './market.js';
 
@@ -36,14 +37,12 @@ function MarketMap({graph, nodes, edges, route, kind, current, origin, destinati
   const checkpoint = nodes.get(current || origin);
   const next = route && !stale ? nodes.get(nextCheckpoint) : null;
   const other = kind === 'quiet' ? 'shortest' : 'quiet';
-  return <svg id="map" viewBox="0 0 760 550" role="img" aria-labelledby="map-svg-title map-svg-desc" preserveAspectRatio="xMidYMid meet">
-    <title id="map-svg-title">Tampere Christmas Market schematic</title>
+  return <svg id="map" viewBox="130 140 850 485" role="img" aria-labelledby="map-svg-title map-svg-desc" preserveAspectRatio="xMidYMid meet">
+    <title id="map-svg-title">Tampere Christmas Market walking map</title>
     <desc id="map-svg-desc">{description}</desc>
     <g id="map-content">
-      <rect width="760" height="550" className="ground" />
-      <defs><pattern id="pavers" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" className="pavers" /></pattern></defs>
-      <rect width="760" height="550" fill="url(#pavers)" />
-      {!graph ? <text x="380" y="275" className="map-empty" textAnchor="middle">Loading market layout</text> : <>
+      <image href={marketMap} width="1050" height="668" opacity=".88" />
+      {!graph ? <text x="555" y="385" className="map-empty" textAnchor="middle">Loading market layout</text> : <>
         <g aria-hidden="true">
           <g>{graph.edges.map(e => line(e, 'aisle-shadow'))}</g>
           <g>{graph.edges.map(e => {
@@ -61,8 +60,6 @@ function MarketMap({graph, nodes, edges, route, kind, current, origin, destinati
           <circle cx={next.x} cy={next.y} r="8" className="next-checkpoint" />
           <circle cx={next.x} cy={next.y} r="2.5" className="next-checkpoint-dot" />
         </>}
-        <text x="28" y="33" className="north-letter">N</text>
-        <path d="M33 40v20 M28 45l5-5 5 5" className="north-line" />
       </>}
     </g>
   </svg>;
