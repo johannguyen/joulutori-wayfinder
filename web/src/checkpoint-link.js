@@ -12,15 +12,16 @@ export function checkpointLink(payload, origin, destination) {
   return (link.pathname==='/planner.html'?'/planner.html':'/')+'?'+params;
 }
 
-export function trailScanLink(payload, origin, mode) {
+export function trailScanLink(payload, origin, mode, view) {
   if(!['start','next'].includes(mode))return null;
   let url;
   try {url=new URL(payload);} catch {return null;}
-  if(url.origin!==origin||url.username||url.password||!['/','/planner.html'].includes(url.pathname))return null;
+  if(url.origin!==origin||url.username||url.password||!['/','/planner.html','/game.html'].includes(url.pathname))return null;
   const ids=[...url.searchParams.getAll('scan'),...url.searchParams.getAll('start')];
   if(ids.length!==1)return null;
   const [id]=ids;
   const isStart=stall.test(id)||gates.has(id);
   if(!isStart)return null;
-  return '/?'+new URLSearchParams({[mode==='start'?'start':'scan']:id});
+  const map=view==='map'||view==='demo'||url.pathname==='/game.html';
+  return (map?'/game.html':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
 }

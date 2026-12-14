@@ -18,9 +18,12 @@ docker compose up --build
 
 For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localhost. Only expose the demo on a trusted network; set `BIND_ADDRESS=127.0.0.1` for desktop-only use. Optional port overrides are `APP_PORT`, `RUST_PORT`, and `DOTNET_PORT`.
 
+- **Play:** [/game.html](http://localhost:7990/game.html) is the full-screen parchment map. Tap **Start** to open the camera, then **Check in** at each checkpoint. The camera takes over temporarily, then closes after decoding and returns to the map. A QR photo works as a fallback. Each valid scan animates footprints along only the current leg. The name of the final stop still appears only after its QR is scanned.
+- **Tabletop:** On the homepage, open **QR signs**, select a stall or gate, and click **Scan selected QR**. This opens the game with demo controls. Use the same control for each next checkpoint; wrong and repeated scans follow the normal game rules. Printed QR codes link directly to the game without demo controls.
+
 1. Open **QR signs** from the phone-reachable address, then display or print the labels. Place each stall tag at its aisle frontage, and a tag at each gate. Junctions can be turns but aren't scan checkpoints.
 2. Scan any sign to start. Follow the revealed leg to the next named sign. Use the phone's regular Camera app or the in-app reader with a QR photo. Live in-page camera access needs HTTPS on mobile; ordinary Camera app links work on the trusted LAN demo.
-3. At the final stretch, the map leads to the mystery stall's vicinity without showing its name or exact coordinate. Scan the stall's sign to reveal it. Select **Play again from here** for another round. If you scanned a different sign mid-round, choose **Start a new round here** to abandon the previous one.
+3. At the final stretch, the map leads to the mystery stall's vicinity without showing its name or exact coordinate. Scan the stall's sign to reveal it. On the game map, select **Start** and scan your current sign for another round. If you scanned a different sign mid-round, choose **Start a new round here** to abandon the previous one.
 4. `/planner.html` retains the developer map for comparing routing engines and scenarios. It does not award stamps or gifts.
 
 ## Private operator settings
