@@ -76,6 +76,43 @@ try {
     assert.equal(firstStep.stamp.won,true);
     assert.equal(firstStep.complete,false);
     await page.getByText('Congratulations, you won a gift!',{exact:true}).waitFor();
+    const prize = page.getByRole('dialog',{name:'Secret snowflake badge'});
+    await prize.getByAltText('Gift redemption QR').waitFor();
+    const downloading = page.waitForEvent('download');
+    await prize.getByRole('link',{name:'Save QR'}).tap();
+    const download = await downloading;
+    assert.equal(download.suggestedFilename(),'joulutori-gift.png');
+    const exported = {name:'prize.png',mimeType:'image/png',buffer:readFileSync(await download.path())};
+    const staffKey = process.env.GIFT_STAFF_TOKEN;
+    assert(staffKey,'Set GIFT_STAFF_TOKEN for the deterministic gift test');
+    const firstEngine = new URL(process.env.WAYFINDER_RUST_URL ?? 'http://localhost:7991').origin;
+    const secondEngine = new URL(process.env.WAYFINDER_DOTNET_URL ?? 'http://localhost:7992').origin;
+    const staffA = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const staffB = await browser.newPage({viewport:{width:1280,height:800}});
+    const file = 'Or choose a QR photo';
+    await Promise.all([staffA.goto(firstEngine+'/admin/gifts'),staffB.goto(secondEngine+'/admin/gifts')]);
+    await staffA.getByLabel(file).setInputFiles(exported);
+    await staffA.getByText('Staff key required.',{exact:true}).waitFor();
+    for (const staff of [staffA,staffB]) {
+      await staff.getByLabel('Staff key').fill(staffKey);
+      await staff.getByLabel(file).setInputFiles(exported);
+      await staff.getByText('Ready to redeem.',{exact:true}).waitFor();
+    }
+    await Promise.all([staffA,staffB].map(staff=>staff.getByRole('button',{name:'Redeem gift',exact:true}).click()));
+    const statuses=await Promise.all([staffA,staffB].map(async staff=>{
+      const result=staff.getByText(/^(Redeemed\. Hand over|Already redeemed\. Do not hand over)/);
+      await result.waitFor();
+      return result.textContent();
+    }));
+    assert.equal(statuses.filter(text=>text.startsWith('Redeemed.')).length,1);
+    await staffA.getByLabel(file).setInputFiles(exported);
+    await staffA.getByText('Already redeemed. Do not hand over another gift.',{exact:true}).waitFor();
+    assert.equal(await staffA.getByRole('button',{name:'Redeem gift',exact:true}).count(),0);
+    await staffA.getByLabel(file).setInputFiles({name:'invalid.png',mimeType:'image/png',
+      buffer:await QRCode.toBuffer('joulutori-gift:v1:00000000-0000-0000-0000-000000000001')});
+    await staffA.getByText('Gift QR not found.',{exact:true}).waitFor();
+    await Promise.all([staffA.close(),staffB.close()]);
+    await prize.getByRole('button',{name:'Close',exact:true}).tap();
   }
   if(process.argv.includes('--docker-camera'))assert(firstStep.cameraAt>firstView.cameraAt,'Expected a newer MQTT capture');
   await page.locator('[data-leg-index="1"]').waitFor();
@@ -110,7 +147,7 @@ try {
   }
   assert(arrived,'The game must eventually arrive at the originally selected stall');
   if(process.argv.includes('--deterministic-gift')){
-    await page.getByText('Demo code',{exact:false}).waitFor();
+    await page.getByRole('button',{name:'Gift QR',exact:true}).waitFor();
     assert.equal(Object.keys(readPrivateTestState().gifts).length,1);
   }
   const restarting=page.waitForResponse(r=>r.url().endsWith('/api/trail/start'));

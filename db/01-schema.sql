@@ -2,8 +2,16 @@ CREATE TABLE IF NOT EXISTS trail_config (
     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
     version integer NOT NULL,
     gift_cap integer NOT NULL CHECK (gift_cap BETWEEN 0 AND 100),
-    gift_odds integer NOT NULL CHECK (gift_odds BETWEEN 0 AND 40000)
+    gift_odds numeric NOT NULL CHECK (gift_odds BETWEEN 0 AND 40000)
 );
+
+DO $
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='trail_config'::regclass
+        AND attname='gift_odds' AND atttypid='integer'::regtype) THEN
+        ALTER TABLE trail_config ALTER COLUMN gift_odds TYPE numeric;
+    END IF;
+END $;
 
 CREATE TABLE IF NOT EXISTS trail_nodes (
     id text PRIMARY KEY, kind text NOT NULL, x double precision NOT NULL, y double precision NOT NULL
@@ -42,11 +50,16 @@ CREATE TABLE IF NOT EXISTS trail_prizes (
     day date NOT NULL, code text PRIMARY KEY, player text NOT NULL,
     award_id bigint GENERATED ALWAYS AS IDENTITY
 );
+-- The old display code is not an authentication credential.
+ALTER TABLE trail_prizes ADD COLUMN IF NOT EXISTS receipt uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE trail_prizes ADD COLUMN IF NOT EXISTS redeemed_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS trail_prize_receipt ON trail_prizes(receipt);
 CREATE INDEX IF NOT EXISTS trail_prize_player ON trail_prizes(day, player);
 CREATE TABLE IF NOT EXISTS trail_imports (source text PRIMARY KEY);
 
 -- Import exactly the graph version loaded by both native planners.
-CREATE OR REPLACE FUNCTION trail_configure(graph jsonb, cap integer, odds integer) RETURNS void
+DROP FUNCTION IF EXISTS trail_configure(jsonb, integer, integer);
+CREATE OR REPLACE FUNCTION trail_configure(graph jsonb, cap integer, odds numeric) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE ver integer := coalesce((graph->>'layoutVersion')::integer, 2);
 BEGIN

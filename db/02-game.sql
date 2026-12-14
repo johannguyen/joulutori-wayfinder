@@ -145,7 +145,7 @@ BEGIN
         INTO next_leg
         FROM jsonb_array_elements_text(leg->'points') WITH ORDINALITY AS q(node,ord) JOIN trail_nodes n ON n.id=q.node;
     END IF;
-    SELECT jsonb_agg(jsonb_build_object('name','Secret snowflake badge','code',p.code) ORDER BY p.award_id)
+    SELECT jsonb_agg(jsonb_build_object('name','Secret snowflake badge','code',p.code,'receipt',p.receipt,'day',p.day) ORDER BY p.award_id)
         INTO earned FROM trail_prizes p WHERE p.day=trail_today() AND p.player=walk->>'player';
     RETURN jsonb_build_object('token',round_token,'marker',coalesce(prior->>'checkpoint',walk->>'start'),
         'position',coalesce(prior->>'anchor',walk->>'start'),'index',idx,'next',next_leg,
@@ -291,7 +291,7 @@ BEGIN
     new_scan := FOUND;
     remaining := cfg.gift_cap-draw.awarded;
     IF new_scan AND remaining>0 THEN
-        won := floor(random()*40000) < least(40000, floor(cfg.gift_odds*(draw.carry+remaining)::numeric/cfg.gift_cap));
+        won := random()*40000 < least(40000, cfg.gift_odds*(draw.carry+remaining)::numeric/cfg.gift_cap);
         IF won THEN
             INSERT INTO trail_prizes(day,code,player) VALUES(today,upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)),browser);
             UPDATE trail_draw SET awarded=awarded+1;

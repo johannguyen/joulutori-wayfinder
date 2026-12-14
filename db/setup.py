@@ -1,4 +1,5 @@
 """Initialize shared PostgreSQL and import old Docker state once, if present."""
+from decimal import Decimal, InvalidOperation
 import base64
 import json
 import os
@@ -57,10 +58,16 @@ def legacy_state(root):
 
 
 root = Path(__file__).parent
-schema = "\n".join((root / file).read_text() for file in ("01-schema.sql", "02-game.sql", "03-import.sql"))
+schema = "\n".join((root / file).read_text() for file in ("01-schema.sql", "02-game.sql", "03-import.sql", "04-redemption.sql"))
 market = json_literal(json.loads(Path("/app/data/market.json").read_text()))
 cap = bounded("GIFT_DAILY_CAP", 10, 100)
-odds = bounded("GIFT_ODDS_PER_40000", 10, 40000)
+try:
+    odds_percent = Decimal(os.environ.get("GIFT_ODDS", "0.05"))
+    if not odds_percent.is_finite() or not 0 <= odds_percent <= 100:
+        raise ValueError()
+    odds = str(odds_percent * 400)  # Internal draw scale; the setting is a percentage.
+except (InvalidOperation, ValueError):
+    raise SystemExit("GIFT_ODDS must be a percentage from 0 to 100 (without %).")
 old = legacy_state(Path("/legacy"))
 import_sql = f"SELECT trail_import_legacy({json_literal(old)});" if old is not None else ""
 psql(f"BEGIN;\n{schema}\nSELECT trail_configure({market}, {cap}, {odds});\n{import_sql}\nCOMMIT;")
