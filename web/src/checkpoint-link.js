@@ -23,7 +23,7 @@ export function trailSignId(payload,origin){
   }
   let url;
   try {url=new URL(text);} catch {return null;}
-  if(url.origin!==origin||url.username||url.password||!['/','/planner.html','/game.html'].includes(url.pathname))return null;
+  if(url.origin!==origin||url.username||url.password||!['/','/planner.html','/game','/game.html'].includes(url.pathname))return null;
   const ids=[...url.searchParams.getAll('scan'),...url.searchParams.getAll('start')];
   return ids.length===1&&valid(ids[0])?ids[0]:null;
 }
@@ -32,8 +32,8 @@ export function trailScanLink(payload, origin, mode, view) {
   if(!['start','next'].includes(mode))return null;
   const id=trailSignId(payload,origin);
   if(!id)return null;
-  const map=view==='map'||view==='demo'||(!payload.trim().startsWith('joulutori:')&&new URL(payload).pathname==='/game.html');
-  return (map?'/game.html':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
+  const map=view==='map'||view==='demo'||(!payload.trim().startsWith('joulutori:')&&['/game','/game.html'].includes(new URL(payload).pathname));
+  return (map?'/game':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
 }
 /** Printed labels use a stable entry URL, independent of the game page or round. */
 export function printedTrailURL(sign,origin){

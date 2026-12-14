@@ -6,7 +6,7 @@ const video=get('video'), status=get('status'), open=get('open'), stop=get('stop
 const query=new URLSearchParams(location.search);
 const destination=query.get('to'), trail=query.get('trail'), view=query.get('view');
 if(!trail)get('back').href='/planner.html';
-else if(view==='map'||view==='demo')get('back').href=view==='demo'?'/game.html?demo=1':'/game.html';
+else if(view==='map'||view==='demo')get('back').href=view==='demo'?'/game?demo=1':'/game';
 
 const reader=createQrReader({
   video,

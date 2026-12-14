@@ -26,11 +26,19 @@ try {
   await page.getByRole('heading',{name:'Scan a starting sign'}).waitFor();
   assert.equal(await page.getByLabel('Choose a destination stall').count(),0);
   assert.equal((await page.request.get(origin+'/api/trail/pool')).status(),404);
+  const older=await page.request.get(origin+'/game.html?scan=gate-north',{maxRedirects:0});
+  assert.equal(older.status(),302);
+  assert.equal(new URL(older.headers().location,origin).href,origin+'/game?scan=gate-north');
   const started=page.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
   await page.goto(origin+'/?scan=gate-kauppakatu');
   const firstView=await (await started).json();
   checkHidden(firstView);
-  await page.waitForURL(origin+'/game.html');
+  await page.waitForURL(origin+'/game');
+  await page.getByRole('heading',{name:'How to play',exact:true}).waitFor();
+  await page.getByText('You’re already on the trail.').waitFor();
+  await page.getByRole('button',{name:'Check in',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Start',exact:true}).count(),0);
+  assert.equal(await page.getByRole('dialog').count(),0);
   const {token}=firstView;
   assert.match(firstView.next.checkpoint,/^(stall-|gate-)/);
   assert.equal((await page.getByText('gifts remaining').count()),0);
@@ -108,7 +116,7 @@ try {
   await desktop.getByRole('button',{name:'Scan selected QR'}).click();
   const demoGame=await (await demoStart).json();
   assert.equal(demoGame.marker,'stall-36');
-  await desktop.waitForURL(origin+'/game.html?demo=1');
+  await desktop.waitForURL(origin+'/game?demo=1');
   const visibleRoute=desktop.getByRole('img',{name:/^Footsteps to/});
   await visibleRoute.waitFor();
   assert(await visibleRoute.locator('.shoeprint').count()>0);
@@ -131,13 +139,13 @@ try {
 
   const mapPhone=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   mapPhone.on('pageerror',error=>errors.push(error));
-  await mapPhone.goto(origin+'/game.html');
+  await mapPhone.goto(origin+'/game');
   await mapPhone.getByRole('button',{name:'Start',exact:true}).tap();
   await mapPhone.evaluate(()=>{window.mapStayedOpen=true;});
   const camera=mapPhone.getByRole('dialog',{name:'Scan a starting sign'});
   await camera.waitFor();
   const gameStart=mapPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
-  const startImage=await QRCode.toBuffer(origin+'/game.html?scan=gate-stage',{width:350});
+  const startImage=await QRCode.toBuffer(origin+'/game?scan=gate-stage',{width:350});
   await camera.locator('input[type=file]').setInputFiles({name:'start.png',mimeType:'image/png',buffer:startImage});
   const phoneGame=await (await gameStart).json();
   assert.equal(phoneGame.marker,'gate-stage');
@@ -162,7 +170,7 @@ try {
   await checkCamera.locator('input[type=file]').setInputFiles({name:'next.png',mimeType:'image/png',buffer:nextImage});
   assert.equal((await (await phoneScan).json()).marker,phoneNext);
   await mapPhone.getByText('1 checkpoint stamped').waitFor();
-  await mapPhone.waitForURL(origin+'/game.html');
+  await mapPhone.waitForURL(origin+'/game');
   assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
@@ -190,7 +198,7 @@ try{
   writeFileSync(videoPath,Buffer.concat([Buffer.from(`YUV4MPEG2 W${side} H${side} F15:1 Ip A1:1 C420\n`),...Array(15).fill(frame)]));
   cameraBrowser=await chromium.launch({...options,args:[...args,'--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+videoPath]});
   const phone=await cameraBrowser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-  await phone.goto(origin+'/game.html');
+  await phone.goto(origin+'/game');
   const start=phone.waitForResponse(r=>r.url().endsWith('/api/trail/start'),{timeout:15000});
   await phone.getByRole('button',{name:'Start',exact:true}).tap();
   assert.equal((await (await start).json()).marker,'gate-north');

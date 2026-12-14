@@ -123,3 +123,11 @@
   .tabletop-game .map-card-trail{grid-row:1}
   .tabletop-game .labels{grid-column:1;grid-row:auto}
 }
+
+.trail-instructions{
+  display:flex;align-items:baseline;gap:8px 18px;margin:0 0 12px;padding:10px 15px;
+  background:#f6e1b4c9;border-left:3px solid #865033;border-radius:4px;
+}
+.trail-instructions h2{flex:none;margin:0;font:700 1.1rem Georgia,serif}
+.trail-instructions p{margin:0;font-size:.9rem;line-height:1.45}
+@media(max-width:600px){.trail-instructions{display:block}.trail-instructions h2{margin-bottom:4px}}

@@ -15,17 +15,17 @@ function set(key,value){sessionMemory[key]=value;try{if(value===null)localStorag
 const pauseURL=new URL(location.href);
 const query=pauseURL.searchParams;
 // Old printed URLs remain valid and open the new map even in the native phone camera.
-if(pauseURL.pathname==='/'&&(query.has('scan')||query.has('start'))){
-  pauseURL.pathname='/game.html';
+if(pauseURL.pathname==='/game.html'||(pauseURL.pathname==='/'&&(query.has('scan')||query.has('start')))){
+  pauseURL.pathname='/game';
   history.replaceState(null,'',pauseURL.pathname+pauseURL.search);
 }
 const initialScan=query.get('scan'), initialStart=query.get('start');
-const mapView=pauseURL.pathname==='/game.html';
+const mapView=pauseURL.pathname==='/game';
 const tabletop=mapView&&query.get('demo')==='1';
-const gameURL=tabletop?'/game.html?demo=1':'/game.html';
+const gameURL=tabletop?'/game?demo=1':'/game';
 const cleanURL=()=>history.replaceState(null,'',mapView?gameURL:'/');
 const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
-const tabletopScan=id=>'/game.html?'+new URLSearchParams({demo:'1',scan:id});
+const tabletopScan=id=>'/game?'+new URLSearchParams({demo:'1',scan:id});
 const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : node?.name??'Unknown location';
 async function gameCall(command,body) {
   const response=await fetch('/api/trail/'+command,body?{
@@ -215,14 +215,18 @@ function Game(){
         {!mapView&&<button className="quiet-button print-button" onClick={printLabels} disabled={printing}>{printing?'Preparing signs…':'Print all demo signs'}</button>}
       </section>;
   return <div className={mapView?('parchment-game'+(tabletop?' tabletop-game':'')):'trail-home'}>
-    <header className="trail-top"><div><a href="/">❄ <b>Secret Trail</b></a><span>TAMPERE JOULUTORI</span></div><nav aria-label="Trail views">{mapView?<><a href="/">QR signs &amp; setup</a>{tabletop&&<button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>Tabletop controls</button>}</>:<><a href="/game.html">Open game map</a><button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>{labelOpen?'Close QR signs':'QR signs'}</button></>}</nav></header>
+    <header className="trail-top"><div><a href="/">❄ <b>Secret Trail</b></a><span>TAMPERE JOULUTORI</span></div><nav aria-label="Trail views">{mapView?<><a href="/">QR signs &amp; setup</a>{tabletop&&<button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>Tabletop controls</button>}</>:<><a href="/game">Open game map</a><button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>{labelOpen?'Close QR signs':'QR signs'}</button></>}</nav></header>
     <main>
       {!mapView&&<section className="trail-hero">
         <p className="kicker">✦ THE CHRISTMAS MARKET QUEST</p>
         <h1>Follow the <em>footsteps.</em></h1>
         <p>Scan any stall or gate to begin. The trail picks a mystery stall and leads you there one sign at a time.</p>
       </section>}
-      {notice&&<p className="notice" role="status">{notice}</p>}
+      {mapView&&journey?.index===0&&!journey.complete&&<aside className="trail-instructions" aria-labelledby="how-to-play">
+        <h2 id="how-to-play">How to play</h2>
+        <p><strong>You’re already on the trail.</strong> Follow the footsteps to the next sign. When you get there, stop walking, tap <strong>Check in</strong>, and scan its QR in this browser. Each scan reveals the next stretch. Your destination stays secret until the last scan.</p>
+      </aside>}
+      {notice&&!(mapView&&notice.startsWith('Round started.'))&&<p className="notice" role="status">{notice}</p>}
       {retry&&!mapView&&<button className="quiet-button" onClick={()=>location.reload()}>Retry last scan</button>}
       <div className="trail-grid">
         {!journey?<section className="trail-card"><p className="kicker">01 · START YOUR TRAIL</p><h2>{busy?'Opening the trail…':'Scan a starting sign'}</h2>
