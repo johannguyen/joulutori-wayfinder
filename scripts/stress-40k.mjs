@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Agent,request} from 'node:http';
-import {parseArgs} from 'node:util';
+import {isDeepStrictEqual,parseArgs} from 'node:util';
 import {performance} from 'node:perf_hooks';
 
 const gates=['gate-kauppakatu','gate-raatihuone','gate-north','gate-stage'];
@@ -153,7 +153,7 @@ try {
       try{
         const own=await post('resume',{token:a.token},a.cookie);
         if(own.code===200&&own.json?.token===a.token&&own.json?.marker===a.gate&&
-          !hasPrivateMetadata(own.json)&&JSON.stringify(own.json.next)===JSON.stringify(a.data.next))isolation.ownResume++;
+          !hasPrivateMetadata(own.json)&&isDeepStrictEqual(own.json.next,a.data.next))isolation.ownResume++;
         else issue('own-resume-mismatch');
       }catch{issue('own-resume-transport-error');}
       try{
