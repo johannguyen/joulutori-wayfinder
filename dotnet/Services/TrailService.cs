@@ -28,10 +28,17 @@ public sealed class TrailService(TrailDatabase database, TrailPlanner planner, I
             acquire.CancelAfter(TimeSpan.FromMilliseconds(440));
             await using var connection = await source.OpenConnectionAsync(acquire.Token);
             await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, acquire.Token);
+            var raw = input.GetRawText();
+            // Deny non-owners without competing for the shared admission lock.
+            if (action == "leave")
+            {
+                using var gate = await Call(connection, transaction, false, action, browser, raw, null, stopping);
+                if (gate.RootElement.GetProperty("status").GetInt32() != 0)
+                    return Unwrap(gate.RootElement);
+            }
             if (action != "resume" && !await TryLock(connection, transaction, acquire.Token))
                 return Error(503, "Route assignments are busy. Try again shortly.");
 
-            var raw = input.GetRawText();
             using var prepared = await Call(connection, transaction, false, action, browser, raw, null, stopping);
             var outcome = prepared.RootElement;
             if (outcome.GetProperty("status").GetInt32() != 0)

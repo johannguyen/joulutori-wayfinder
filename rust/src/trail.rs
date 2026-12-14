@@ -190,6 +190,19 @@ impl TrailService {
         };
         let mut client = self.pool.get().await.map_err(|_| BUSY)?;
         let tx = client.transaction().await.map_err(|_| UNAVAILABLE)?;
+        // A missing or foreign round cannot mutate the database. Deny it
+        // without competing for the global admission lock.
+        if op == "leave" {
+            let gate: Value = tx
+                .query_one(PREPARE, &[&op, &player, &input])
+                .await
+                .map_err(|_| UNAVAILABLE)?
+                .get(0);
+            if gate.get("status").and_then(Value::as_u64) != Some(0) {
+                tx.commit().await.map_err(|_| UNAVAILABLE)?;
+                return Ok(gate);
+            }
+        }
         // A shared transaction lock serializes assignment planning + persistence across
         // both engines. Never queue indefinitely on a database lock.
         if op != "resume" {

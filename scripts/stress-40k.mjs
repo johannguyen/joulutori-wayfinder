@@ -148,7 +148,7 @@ try {
   // browser's real cookie, including a rejected player's cookie when only one player got in.
   const isolation={ownResume:0,crossResumeDenied:0,crossLeaveDenied:0,cleanup:0,cleanupFailures:0};
   try {
-    await pool(admitted.length,Math.min(sockets,32),async i=>{
+    await pool(admitted.length,Math.min(sockets,16),async i=>{
       const a=admitted[i], cross=admitted[(i+1)%admitted.length]?.cookie;
       try{
         const own=await post('resume',{token:a.token},a.cookie);
