@@ -31,9 +31,12 @@ html:has(.parchment-game),body:has(.parchment-game){overflow:hidden}
 }
 .parchment-game .game-map{height:100%;width:100%;max-height:none;background:#ead4a6}
 .map-pin-label{paint-order:stroke;stroke:#fff9e6;stroke-width:3px;stroke-linejoin:round}
-.next-stop-blink{animation:blink-next-stop 1050ms steps(1,end) infinite}
-@keyframes blink-next-stop{0%{opacity:1}52%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.next-stop-blink{animation:none}}
+.parchment-game .shoeprint{animation:walk-step var(--walk-cycle) var(--step-delay) ease-out infinite backwards}
+@keyframes walk-step{0%{opacity:.52}10%{opacity:1}55%{opacity:.82}90%,100%{opacity:.52}}
+@media(prefers-reduced-motion:reduce){.parchment-game .shoeprint{animation:none;opacity:1}}
+.next-stop-ink{animation:ink-emphasis 1250ms steps(1,end) infinite}
+@keyframes ink-emphasis{0%{opacity:1}55%{opacity:.42}}
+@media(prefers-reduced-motion:reduce){.next-stop-ink{animation:none}}
 .parchment-game .game-dock{
   display:grid;justify-items:center;gap:3px;
   text-align:center;
