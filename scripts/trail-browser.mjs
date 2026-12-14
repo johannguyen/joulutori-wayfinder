@@ -35,7 +35,10 @@ try {
   const firstView=await (await started).json();
   checkHidden(firstView);
   await page.waitForURL(origin+'/game');
-  await page.getByText('Follow the footprints, then tap Check in at the next sign.',{exact:true}).waitFor();
+  const mapFrame=page.getByRole('region',{name:'Current trail leg'});
+  await mapFrame.getByRole('heading',{name:/^Go to (Store|Gate) /}).waitFor();
+  assert.equal(await mapFrame.locator('.game-hint').count(),0);
+  assert.equal(await mapFrame.locator('[data-next-stop]').getAttribute('data-next-stop'),firstView.next.checkpoint);
   await page.getByRole('button',{name:'Check in',exact:true}).waitFor();
   assert.equal(await page.getByRole('button',{name:'Start',exact:true}).count(),0);
   assert.equal(await page.getByRole('dialog').count(),0);
@@ -120,7 +123,7 @@ try {
   await desktop.goto(origin+'/');
   await desktop.getByRole('button',{name:'QR signs'}).click();
   await desktop.getByLabel('Sign location').selectOption('stall-36');
-  await desktop.getByAltText('QR sign for Stall 36').waitFor();
+  await desktop.getByAltText('QR sign for Store 36').waitFor();
   assert.equal(await desktop.getByLabel('Sign location').locator('option').count(),59);
   assert.equal(await desktop.getByLabel('Choose a destination stall').count(),0);
   desktop.on('pageerror',error=>errors.push(error));
@@ -131,8 +134,17 @@ try {
   await desktop.waitForURL(origin+'/game?demo=1');
   const visibleRoute=desktop.getByRole('img',{name:/^Footsteps to/});
   await visibleRoute.waitFor();
-  assert(await visibleRoute.locator('.shoeprint').count()>0);
-  assert.equal(await visibleRoute.locator('.shoeprint').first().evaluate(e=>getComputedStyle(e).animationName),'walk-step');
+  const prints=visibleRoute.locator('.shoeprint');
+  assert.equal(await prints.count(),2);
+  assert.deepEqual(await prints.evaluateAll(steps=>steps.map(el=>getComputedStyle(el).opacity)),['1','1']);
+  assert.equal(await visibleRoute.locator('.next-stop-blink').evaluate(e=>getComputedStyle(e).animationName),'blink-next-stop');
+  const points=demoGame.next.points;
+  const length=points.slice(1).reduce((total,p,i)=>total+Math.hypot(p.x-points[i].x,p.y-points[i].y),0);
+  if(length>24){
+    const firstPrint=await prints.first().getAttribute('transform');
+    await desktop.waitForFunction(initial=>document.querySelector('.shoeprint')?.getAttribute('transform')!==initial,firstPrint);
+    assert.equal(await prints.count(),2);
+  }
   assert.equal(await visibleRoute.locator('[data-current-leg]').getAttribute('points'),demoGame.next.points.map(p=>p.x+','+p.y).join(' '));
   const demoWalk=readPrivateTestState().sessions[demoGame.token];
   const expected=demoWalk.legs[0].checkpoint;
@@ -150,7 +162,7 @@ try {
   assert.equal(demoStep.marker,expected);
   if(local)await desktop.getByRole('dialog',{name:'Demo & setup'}).waitFor({state:'hidden'});
   else await desktop.getByRole('button',{name:'Close demo controls'}).click();
-  await desktop.getByText('1 checkpoint stamped').waitFor();
+  await desktop.locator('[data-leg-index="1"]').waitFor();
   assert(await desktop.evaluate(()=>document.documentElement.scrollHeight<=innerHeight));
 
   const mapPhone=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -169,7 +181,10 @@ try {
   await mapPhone.getByRole('img',{name:/^Footsteps to/}).waitFor();
   assert.equal(await mapPhone.getByRole('button',{name:'Scan selected QR'}).count(),0);
   assert(await mapPhone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight));
-  assert.equal(await mapPhone.locator('.shoeprint').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+  assert.equal(await mapPhone.locator('.next-stop-blink').evaluate(e=>getComputedStyle(e).animationName),'none');
+  const stillPrint=await mapPhone.locator('.shoeprint').first().getAttribute('transform');
+  await mapPhone.waitForTimeout(500);
+  assert.equal(await mapPhone.locator('.shoeprint').first().getAttribute('transform'),stillPrint);
   const checkin=mapPhone.getByRole('button',{name:'Check in',exact:true});
   const buttonBox=await checkin.boundingBox();
   assert(Math.abs(buttonBox.x+buttonBox.width/2-375/2)<2);

@@ -10,10 +10,13 @@ html:has(.parchment-game),body:has(.parchment-game){overflow:hidden}
 .parchment-game .game-stage{
   width:min(1130px,100%);height:100%;margin:auto;
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
-  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.3vh,12px);
+  display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(6px,1.3vh,12px);
 }
 .game-target{text-align:center}
-.game-heading{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center}
+.game-heading{
+  display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:4px;
+  padding:6px 9px;border-bottom:1px solid #76513755;background:#f3dfae;
+}
 .game-heading h1{
   grid-column:2;margin:0;font:700 clamp(1.3rem,4.2vw,2.1rem)/1.1 Georgia,serif;
 }
@@ -21,17 +24,16 @@ html:has(.parchment-game),body:has(.parchment-game){overflow:hidden}
   align-self:start;grid-column:3;height:38px;border:1px solid #73502d;border-radius:20px;
   background:#fff0c8b3;color:#4c2c20;font:700 1.4rem/1 system-ui,sans-serif;
 }
-.game-hint,.game-target .stamp-progress{max-width:39em;margin:2px auto 0;color:#563b27;font:400 .85rem/1.26 system-ui,sans-serif}
 .parchment-game .map-card-trail{
-  display:block;position:relative;min-height:0;margin:0;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;min-height:0;margin:0;overflow:hidden;
   border:3px double #765137;border-radius:8px;background:#ecd7a7;
   box-shadow:0 6px 20px #59351924;
 }
 .parchment-game .game-map{height:100%;width:100%;max-height:none;background:#ead4a6}
 .map-pin-label{paint-order:stroke;stroke:#fff9e6;stroke-width:3px;stroke-linejoin:round}
-.parchment-game .shoeprint{animation:walk-step var(--walk-cycle) var(--step-delay) ease-out infinite backwards}
-@keyframes walk-step{0%{opacity:.52}10%{opacity:1}55%{opacity:.82}90%,100%{opacity:.52}}
-@media(prefers-reduced-motion:reduce){.parchment-game .shoeprint{animation:none;opacity:1}}
+.next-stop-blink{animation:blink-next-stop 1050ms steps(1,end) infinite}
+@keyframes blink-next-stop{0%{opacity:1}52%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.next-stop-blink{animation:none}}
 .parchment-game .game-dock{
   display:grid;justify-items:center;gap:3px;
   text-align:center;
@@ -61,7 +63,6 @@ html:has(.parchment-game),body:has(.parchment-game){overflow:hidden}
 @media(max-height:420px) and (orientation:landscape){
   .parchment-game .game-stage{gap:4px}
   .game-heading h1{font-size:1.2rem}
-  .game-hint{font-size:.74rem}
   .parchment-game .game-dock button{min-height:38px;padding:2px 18px}
 }
 @media(max-width:450px){.trail-top nav{gap:4px 10px}.trail-top nav>a{font-size:.76rem}}
