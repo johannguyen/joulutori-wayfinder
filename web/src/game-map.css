@@ -88,3 +88,9 @@ html:has(.parchment-game),body:has(.parchment-game){overflow:hidden}
 .game-scanner p{margin-block:14px 8px}
 .game-scanner input{display:block;width:100%;color:#fff4db}
 
+
+.game-status.game-win{background:#ffedbb;border:1px solid #855630;border-radius:8px;padding:5px 10px;font-weight:700}
+
+.game-demo .demo-actions{display:flex;align-items:stretch;gap:8px;margin-top:8px}
+.game-demo .demo-actions .gold-button{flex:1;margin:0}
+.game-demo .demo-actions .quiet-button{flex:none}

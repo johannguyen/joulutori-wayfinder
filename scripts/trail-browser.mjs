@@ -7,6 +7,7 @@ import {chromium} from 'playwright';
 import QRCode from 'qrcode';
 
 const origin=new URL(process.env.WAYFINDER_URL??'http://localhost:7990').origin;
+const local=['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
 const options={...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})};
 const args=process.env.CHROMIUM_NO_SANDBOX==='1'?['--no-sandbox','--disable-dev-shm-usage']:[];
 const browser=await chromium.launch({...options,args});
@@ -14,7 +15,7 @@ const errors=[];
 function readPrivateTestState(){
   // CI operator access only. There is deliberately no public endpoint for this data.
   if(process.env.TRAIL_TEST_STORE)return JSON.parse(readFileSync(process.env.TRAIL_TEST_STORE,'utf8'));
-  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','cat','/state/trail.json'],{encoding:'utf8'}));
+  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','node','--input-type=module','-e',"import {readTrailStore} from '/app/trail/store.mjs'; console.log(JSON.stringify(readTrailStore('/state/trail.sqlite')));"],{encoding:'utf8'}));
 }
 function checkHidden(payload){
   for(const key of ['destination','odds','remaining','total','gifts','cap','day','path'])assert.equal(Object.hasOwn(payload,key),false,key);
@@ -63,10 +64,16 @@ try {
   await page.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:pic});
   const firstStep=await (await firstScan).json();
   assert.equal(firstStep.stamp.routeRefreshed,true);
+  if(process.argv.includes('--deterministic-gift')){
+    assert.equal(firstStep.stamp.won,true);
+    assert.equal(firstStep.complete,false);
+    await page.getByText('Congratulations, you won a gift!',{exact:true}).waitFor();
+  }
   if(process.argv.includes('--docker-camera'))assert(firstStep.cameraAt>firstView.cameraAt,'Expected a newer MQTT capture');
   await page.locator('[data-leg-index="1"]').waitFor();
   await page.goto(origin+'/?scan='+first);
   await page.getByText('Already stamped.').waitFor();
+  assert.equal(await page.getByText('Congratulations, you won a gift!',{exact:true}).count(),0);
 
   let arrived=false;
   for(let i=1;i<59;i++){
@@ -75,9 +82,9 @@ try {
     const final=i===walk.legs.length-1, id=walk.legs[i].checkpoint;
     assert.match(id,/^(stall-|gate-)/);
     if(final){
-      await page.getByRole('heading',{name:'Mystery stall',exact:true}).waitFor();
-      assert.equal(await marker.count(),0);
-      assert.equal(await page.getByText(actual.to.replace('-',' '),{exact:true}).count(),0);
+      await marker.waitFor();
+      assert.equal(await marker.getAttribute('data-next-checkpoint'),id);
+      assert.equal(await page.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).count(),0);
     }
     const scanned=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
     await page.goto(origin+'/?scan='+id);
@@ -85,8 +92,8 @@ try {
     assert.equal(response.status(),200);
     const step=await response.json();
     if(final){
-      assert.equal(step.destination,actual.to);
-      await page.getByRole('heading',{name:'You found '+actual.to.replace('stall-','Stall ')+'!'}).waitFor();
+      assert.equal(step.marker,actual.to);assert.equal(step.destination,undefined);
+      await page.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).waitFor();
       arrived=true;break;
     }else{
       checkHidden(step);assert.equal(step.stamp.routeRefreshed,true);
@@ -141,7 +148,8 @@ try {
   const demoStep=await (await demoScan).json();
   assert.equal(demoStep.index,1);
   assert.equal(demoStep.marker,expected);
-  await desktop.getByRole('button',{name:'Close demo controls'}).click();
+  if(local)await desktop.getByRole('dialog',{name:'Demo & setup'}).waitFor({state:'hidden'});
+  else await desktop.getByRole('button',{name:'Close demo controls'}).click();
   await desktop.getByText('1 checkpoint stamped').waitFor();
   assert(await desktop.evaluate(()=>document.documentElement.scrollHeight<=innerHeight));
 
@@ -180,6 +188,73 @@ try {
   await mapPhone.locator('[data-leg-index="1"]').waitFor();
   await mapPhone.waitForURL(origin+'/game');
   assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
+  // Plain localhost /game (no tabletop query) can start, check in, and finish using the picker.
+  if(local){
+  const localPhone=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true});
+  localPhone.on('pageerror',error=>errors.push(error));
+  await localPhone.goto(origin+'/game');
+  const menu=localPhone.getByRole('button',{name:'Demo & setup',exact:true});
+  const picker=localPhone.getByRole('dialog',{name:'Demo & setup'});
+  const selected=picker.getByLabel('Sign location');
+  const fakeScan=picker.getByRole('button',{name:'Scan selected QR'});
+  await menu.tap();
+  await picker.waitFor();
+  await selected.selectOption('stall-4');
+  const testStarted=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
+  await fakeScan.tap();
+  const old=await (await testStarted).json();
+  assert.equal(old.marker,'stall-4');
+  await picker.waitFor({state:'hidden'});
+  await menu.tap();
+  assert.equal(await picker.locator('.demo-actions').getByRole('button',{name:'Leave trail'}).count(),1);
+  assert.equal(await picker.locator('.demo-actions').getByRole('button',{name:'Scan selected QR'}).count(),1);
+  localPhone.once('dialog',dialog=>dialog.accept());
+  const left=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/leave'));
+  await picker.getByRole('button',{name:'Leave trail'}).tap();
+  assert.deepEqual(await (await left).json(),{left:true});
+  await picker.waitFor({state:'hidden'});
+  await localPhone.getByRole('heading',{name:'Scan a starting sign'}).waitFor();
+  assert(!readPrivateTestState().sessions[old.token]);
+  await menu.tap();
+  await picker.waitFor();
+  assert.equal(await selected.inputValue(),'gate-kauppakatu');
+  await selected.selectOption('stall-4');
+  const restarted=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
+  await fakeScan.tap();
+  let view=await (await restarted).json();
+  assert.equal(view.marker,'stall-4');
+  assert.equal(view.index,0);
+  assert.notEqual(view.token,old.token);
+  await picker.waitFor({state:'hidden'});
+  assert.equal(new URL(localPhone.url()).search,'');
+  for(let n=0;!view.complete&&n<60;n++){
+    await menu.tap();
+    await picker.waitFor();
+    assert.equal(await selected.inputValue(),view.next.checkpoint);
+    const testScan=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
+    await fakeScan.tap();
+    const res=await testScan;
+    assert.equal(res.status(),200);
+    view=await res.json();
+    await picker.waitFor({state:'hidden'});
+  }
+  assert(view.complete);
+  assert.equal(view.destination,undefined);
+  await localPhone.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).waitFor();
+  }
+  const returning=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true});
+  returning.on('pageerror',error=>errors.push(error));
+  await returning.goto(origin+'/?scan=gate-north');
+  await returning.getByRole('button',{name:'Check in',exact:true}).waitFor();
+  const expiredToken=await returning.evaluate(()=>localStorage.getItem('joulutori.trail.token'));
+  assert(expiredToken);
+  // Simulate the server expiring the round while the browser is closed.
+  await returning.route('**/api/trail/resume',route=>route.fulfill({status:404,json:{error:'This trail ended. Scan a sign to start again.'}}));
+  await returning.reload();
+  await returning.waitForURL(origin+'/');
+  await returning.getByRole('heading',{name:'Scan a starting sign'}).waitFor();
+  assert.equal(await returning.evaluate(()=>localStorage.getItem('joulutori.trail.token')),null);
+  await returning.request.post(origin+'/api/trail/leave',{data:{token:expiredToken}});
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
 } finally {await browser.close();}
