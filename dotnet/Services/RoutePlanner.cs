@@ -26,36 +26,49 @@ public sealed class RoutePlanner(MarketGraph graph, TimeProvider time)
             phase != "calm" && edge.Lane == phase
                 ? edge.Capacity + 4 + index * 3 % 7
                 : 2 + index * 3 % 5)).ToDictionary(p => p.Id, p => p.Item2, StringComparer.Ordinal);
-        return PlanWeighted(from, to, counts, "simulated", scenario, phase);
+        return PlanWeighted(from, to, counts, "simulated", scenario, phase).Route;
     }
 
-    public RouteResponse? PlanWithCamera(CameraRouteRequest request)
+    public (RouteResponse? Route, bool CapacityLimited) PlanWithCamera(CameraRouteRequest request)
     {
         if (request.From is null || request.To is null || !graph.Contains(request.From) || !graph.Contains(request.To))
-            return null;
+            return (null, false);
         var areas = request.Areas;
         if (areas is not null && (areas.Count != CameraAreas.Length
             || CameraAreas.Any(id => !areas.TryGetValue(id, out var count) || count is < 0 or > 10_000)))
-            return null;
+            return (null, false);
         var counts = graph.Edges.ToDictionary(edge => edge.Id,
             edge => edge.Area == "info" || areas is null ? 0 : areas[edge.Area], StringComparer.Ordinal);
-        var source = areas is null ? "distance-only" : "flow-mqtt";
-        return PlanWeighted(request.From, request.To, counts, source, "camera", source);
+        var assigned = request.Assigned;
+        if (assigned is not null && assigned.Any(p => p.Value is < 0 or > 2_000 || !counts.ContainsKey(p.Key)))
+            return (null, false);
+        var blocked = new HashSet<string>(StringComparer.Ordinal);
+        if (request.Blocked is not null && request.Blocked.Any(id => id is null || !counts.ContainsKey(id) || !blocked.Add(id)))
+            return (null, false);
+        var source = areas is not null ? "flow-mqtt"
+            : assigned is not null && assigned.Values.Any(count => count > 0) ? "projected-players"
+            : "distance-only";
+        return PlanWeighted(request.From, request.To, counts, source, "camera", source, assigned, blocked);
     }
 
-    private RouteResponse? PlanWeighted(string from, string to, IReadOnlyDictionary<string, int> counts,
-        string source, string scenario, string phase)
+    private (RouteResponse? Route, bool CapacityLimited) PlanWeighted(string from, string to, IReadOnlyDictionary<string, int> counts,
+        string source, string scenario, string phase, IReadOnlyDictionary<string, int>? assigned = null, IReadOnlySet<string>? blocked = null)
     {
         var shortest = Find(from, to, edge => edge.Meters);
+        if (shortest is null) return (null, false);
         var quiet = Find(from, to, edge =>
         {
             var crowdPenalty = (3L * edge.Meters * counts[edge.Id] + edge.Capacity - 1) / edge.Capacity;
-            return edge.Meters + crowdPenalty;
-        });
-        return shortest is null || quiet is null ? null : new RouteResponse("dotnet", source, scenario, phase, counts, shortest, quiet);
+            var players = assigned?.GetValueOrDefault(edge.Id) ?? 0;
+            var forecastPenalty = (edge.Meters * Math.Min(players, 24) + 2) / 3;
+            return edge.Meters + crowdPenalty + forecastPenalty;
+        }, blocked);
+        return quiet is null
+            ? (null, true)
+            : (new RouteResponse("dotnet", source, scenario, phase, counts, shortest, quiet), false);
     }
 
-    private RoutePath? Find(string from, string to, Func<MarketEdge, long> weight)
+    private RoutePath? Find(string from, string to, Func<MarketEdge, long> weight, IReadOnlySet<string>? blocked = null)
     {
         var queue = new PriorityQueue<string, (long, string)>(Priority);
         var cost = new Dictionary<string, long>(StringComparer.Ordinal) { [from] = 0 };
@@ -81,6 +94,7 @@ public sealed class RoutePlanner(MarketGraph graph, TimeProvider time)
             }
             foreach (var edge in graph.Adjacent(here))
             {
+                if (blocked?.Contains(edge.Id) == true) continue;
                 var next = edge.A == here ? edge.B : edge.A;
                 var score = priority.Item1 + weight(edge);
                 // Equal scores keep the first route visited in ordinal order.
@@ -93,3 +107,4 @@ public sealed class RoutePlanner(MarketGraph graph, TimeProvider time)
         return null;
     }
 }
+

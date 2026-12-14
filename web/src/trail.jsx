@@ -13,6 +13,14 @@ const backendKey='joulutori-wayfinder.backend';
 const sessionMemory={};
 function get(key){try{return localStorage.getItem(key);}catch{return sessionMemory[key]??null;}}
 function set(key,value){sessionMemory[key]=value;try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}}
+function forgetRound(){
+  set(stateKey,null);
+  try{sessionStorage.removeItem(backendKey);}catch{}
+}
+function expiredRound(){
+  forgetRound();
+  location.replace('/');
+}
 const pauseURL=new URL(location.href);
 const query=pauseURL.searchParams;
 // Old printed URLs remain valid and open the new map even in the native phone camera.
@@ -149,6 +157,7 @@ function Game(){
         'Follow the last route.':'Checkpoint stamped. The quieter route was checked again.');
       return updated;
     }catch(error){
+      if(error.status===404&&mapView){expiredRound();return entry;}
       if(error.status!==409)throw error;
       rememberWrong(sign);
       announce(mapView?'That isn’t the next checkpoint. Follow the footsteps to the next sign.':'That isn’t the next checkpoint. Follow the footsteps, or start a fresh round from this sign.');
@@ -177,7 +186,12 @@ function Game(){
       let entry=null;
       if(token){
         try{entry=await gameCall('resume',{token});}
-        catch(error){if(error.status!==404)throw error;set(stateKey,null);}
+        catch(error){
+          if(error.status!==404)throw error;
+          if(!mounted)return;
+          if(mapView&&!linkSign){expiredRound();return;}
+          forgetRound();
+        }
       }
       if(!mounted)return;
       if(linkSign)entry=await applyScan(entry,linkSign,{
@@ -191,6 +205,24 @@ function Game(){
     boot().catch(error=>{if(mounted){setNotice(error.message);setRetry(true);}}).finally(()=>{if(mounted)setBusy(false);});
     return()=>{mounted=false;};
   },[]);
+  useEffect(()=>{
+    if(!mapView)return;
+    const token=journey?.token;if(!token)return;
+    let active=true,checking=false;
+    async function verifyRound(){
+      if(!active||checking||document.visibilityState==='hidden'||get(stateKey)!==token)return;
+      checking=true;
+      try{await gameCall('resume',{token});}
+      catch(error){if(active&&error.status===404&&get(stateKey)===token)expiredRound();}
+      finally{checking=false;}
+    }
+    function onReturn(event){if(event.persisted)void verifyRound();}
+    document.addEventListener('visibilitychange',verifyRound);
+    addEventListener('pageshow',onReturn);
+    return()=>{
+      active=false;document.removeEventListener('visibilitychange',verifyRound);removeEventListener('pageshow',onReturn);
+    };
+  },[journey?.token]);
   useEffect(()=>{
     if(!labelOpen||!validSign(labelId)||mapView)return;let stop=false;setQr('');
     QRCode.toDataURL(qrUrl(labelId),{width:300,margin:4,errorCorrectionLevel:'M'}).then(data=>{if(!stop)setQr(data);}).catch(()=>{if(!stop)setNotice('Could not generate that label.');});
@@ -208,8 +240,7 @@ function Game(){
     setBusy(true);
     try{
       await gameCall('leave',{token:journey.token});
-      set(stateKey,null);
-      try{sessionStorage.removeItem(backendKey);}catch{}
+      forgetRound();
       setJourney(null);setWrong(null);setNotice('');setRetry(false);setScanMode(null);
       setLabelId('gate-kauppakatu');setQr('');setLabelOpen(false);
       demoDrawer.current?.close();cleanURL();
@@ -230,7 +261,10 @@ function Game(){
         <label htmlFor="demo-label">Sign location</label><select id="demo-label" value={labelId} onChange={e=>setLabelId(e.target.value)}>
           {signs.map(n=><option value={n.id} key={n.id}>{labelFor(n)}</option>)}</select>
         {!mapView&&qr&&<div className="qr-box"><img src={qr} alt={'QR sign for '+labelFor(index.get(labelId))}/><a href={qr} download={labelId+'.png'} className="text-link">Download QR</a></div>}
-        <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
+        <div className={localhost?'demo-actions':undefined}>
+          <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
+          {localhost&&journey&&<button type="button" className="quiet-button" onClick={leave} disabled={busy}>Leave trail</button>}
+        </div>
         {!mapView&&<button className="quiet-button print-button" onClick={printLabels} disabled={printing}>{printing?'Preparing signs…':'Print all demo signs'}</button>}
       </section>;
   const scanner=scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>;
@@ -271,7 +305,7 @@ function Game(){
         <div className="game-demo-title"><h2 id="demo-heading">Demo &amp; setup</h2><form method="dialog"><button type="submit" className="quiet-button" aria-label="Close demo controls">Close</button></form></div>
         <p><a href="/">QR signs &amp; setup</a> · <a href="/planner.html">Developer route lab</a></p>
         {pickerEnabled?labels:<a className="quiet-button" href="/game?demo=1">Open tabletop mode</a>}
-        {journey&&<button type="button" className="quiet-button" onClick={leave} disabled={busy}>Leave trail</button>}
+        {!localhost&&journey&&<button type="button" className="quiet-button" onClick={leave} disabled={busy}>Leave trail</button>}
       </dialog>
       {scanner}
     </div>;

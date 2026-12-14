@@ -27,11 +27,14 @@ public sealed class WayfinderController(MarketGraph graph, RoutePlanner planner)
             : Ok(result);
     }
     [HttpPost("/internal/route")]
-    [RequestSizeLimit(4096)]
+    [RequestSizeLimit(8192)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult CameraRoute([FromBody] CameraRouteRequest request)
     {
-        var result = planner.PlanWithCamera(request);
-        return result is null ? BadRequest(new { error = "Expected valid start, destination and camera counts." }) : Ok(result);
+        var (result, capacityLimited) = planner.PlanWithCamera(request);
+        if (capacityLimited)
+            return StatusCode(StatusCodes.Status429TooManyRequests, new { error = "No route with available capacity" });
+        return result is null ? BadRequest(new { error = "Expected valid start, destination, camera counts, assigned player counts and blocked edges." }) : Ok(result);
     }
 }
+

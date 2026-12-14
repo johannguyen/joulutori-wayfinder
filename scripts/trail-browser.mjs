@@ -15,7 +15,7 @@ const errors=[];
 function readPrivateTestState(){
   // CI operator access only. There is deliberately no public endpoint for this data.
   if(process.env.TRAIL_TEST_STORE)return JSON.parse(readFileSync(process.env.TRAIL_TEST_STORE,'utf8'));
-  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','cat','/state/trail.json'],{encoding:'utf8'}));
+  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','node','--input-type=module','-e',"import {readTrailStore} from '/app/trail/store.mjs'; console.log(JSON.stringify(readTrailStore('/state/trail.sqlite')));"],{encoding:'utf8'}));
 }
 function checkHidden(payload){
   for(const key of ['destination','odds','remaining','total','gifts','cap','day','path'])assert.equal(Object.hasOwn(payload,key),false,key);
@@ -206,6 +206,8 @@ try {
   assert.equal(old.marker,'stall-4');
   await picker.waitFor({state:'hidden'});
   await menu.tap();
+  assert.equal(await picker.locator('.demo-actions').getByRole('button',{name:'Leave trail'}).count(),1);
+  assert.equal(await picker.locator('.demo-actions').getByRole('button',{name:'Scan selected QR'}).count(),1);
   localPhone.once('dialog',dialog=>dialog.accept());
   const left=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/leave'));
   await picker.getByRole('button',{name:'Leave trail'}).tap();
@@ -240,6 +242,19 @@ try {
   assert.equal(view.destination,undefined);
   await localPhone.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).waitFor();
   }
+  const returning=await browser.newPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true});
+  returning.on('pageerror',error=>errors.push(error));
+  await returning.goto(origin+'/?scan=gate-north');
+  await returning.getByRole('button',{name:'Check in',exact:true}).waitFor();
+  const expiredToken=await returning.evaluate(()=>localStorage.getItem('joulutori.trail.token'));
+  assert(expiredToken);
+  // Simulate the server expiring the round while the browser is closed.
+  await returning.route('**/api/trail/resume',route=>route.fulfill({status:404,json:{error:'This trail ended. Scan a sign to start again.'}}));
+  await returning.reload();
+  await returning.waitForURL(origin+'/');
+  await returning.getByRole('heading',{name:'Scan a starting sign'}).waitFor();
+  assert.equal(await returning.evaluate(()=>localStorage.getItem('joulutori.trail.token')),null);
+  await returning.request.post(origin+'/api/trail/leave',{data:{token:expiredToken}});
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
 } finally {await browser.close();}

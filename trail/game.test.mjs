@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createGame} from './game.mjs';
+import {createGame,TRAIL_IDLE_MS} from './game.mjs';
+import {createAssignmentQueue} from './assignment-queue.mjs';
 import {createRoundPlanner} from './routing.mjs';
 
 const graph={nodes:[
@@ -154,4 +155,109 @@ test('leaving deletes only the owned round and starting at the same sign makes a
   const restarted=game.start(input(1));
   assert.notEqual(restarted.token,first.token);assert.equal(restarted.index,0);
   assert.equal(game.scan(scan(restarted,1,'stall-1',0)).earned.length,1);
+});
+
+test('repeat rounds prefer unvisited stalls over farther visited stalls',async()=>{
+  const plan=createRoundPlanner(graph,{endpoints:{rust:'http://rust:7991'},pick:()=>0,
+    lookup:async address=>{
+      const to=new URL(address).searchParams.get('to');
+      return {ok:true,json:async()=>({backend:'rust',quiet:{nodes:['gate-stage',to]}})};
+    }});
+  assert.equal((await plan.start({start:'gate-stage',mode:'rust',visited:['stall-2']})).to,'stall-1');
+  assert.equal((await plan.start({start:'gate-stage',mode:'rust',visited:['stall-1','stall-2']})).to,'stall-2');
+  const game=createGame(graph,{load:()=>null,save:()=>{},pick:()=>0});
+  const first=game.start(input(1));
+  assert.deepEqual(game.routingContext(player(1)).visited,[]);
+  game.scan(scan(first,1,'stall-1',0));
+  game.leave({token:first.token,player:player(1)});
+  assert.deepEqual(game.routingContext(player(1)).visited,['stall-1']);
+  assert.deepEqual(game.routingContext(player(2)).visited,[]);
+});
+
+test('nearby routes prefer destinations that have fewer active assignments',async()=>{
+  const smaller={...graph,nodes:graph.nodes.map(n=>({...n,x:n.x/3}))};
+  const near=createRoundPlanner(smaller,{endpoints:{rust:'http://rust:7991'},pick:()=>0,
+    lookup:async address=>{
+      const to=new URL(address).searchParams.get('to');
+      return {ok:true,json:async()=>({backend:'rust',quiet:{nodes:['gate-stage',to]}})};
+    }});
+  assert.equal((await near.start({start:'gate-stage',mode:'rust',destinations:{'stall-1':2}})).to,'stall-2');
+  // Unvisited still takes priority over an empty repeat destination.
+  assert.equal((await near.start({start:'gate-stage',mode:'rust',visited:['stall-2'],destinations:{'stall-1':2}})).to,'stall-1');
+});
+
+test('simultaneous anonymous starts reserve in order, and leave/linger release those edges',async()=>{
+  const map={nodes:[
+    {id:'gate-stage',kind:'gate',x:0,y:0},{id:'front-1',kind:'junction',x:30,y:0},{id:'stall-1',kind:'stall',x:30,y:5},
+    {id:'front-2',kind:'junction',x:30,y:20},{id:'stall-2',kind:'stall',x:30,y:25},
+    {id:'front-9',kind:'junction',x:200,y:15},{id:'stall-9',kind:'stall',x:200,y:20},
+  ],edges:[
+    {id:'west-entrance',a:'gate-stage',b:'front-1',meters:10},{id:'west',a:'front-1',b:'front-9',meters:30},
+    {id:'east-entrance',a:'gate-stage',b:'front-2',meters:10},{id:'east',a:'front-2',b:'front-9',meters:30},
+    {id:'booth1',a:'front-1',b:'stall-1',meters:2},{id:'booth2',a:'front-2',b:'stall-2',meters:2},
+    {id:'booth9',a:'front-9',b:'stall-9',meters:2},
+  ]};
+  const calls=[];
+  let at=1000;
+  const game=createGame(map,{load:()=>null,save:()=>{},now:()=>new Date(at),pick:()=>0});
+  const planner=createRoundPlanner(map,{
+    endpoints:{rust:'http://rust:7991'},cameraUrl:'http://camera:7983',pick:()=>0,now:()=>at,
+    lookup:async(address,init)=>{
+      if(address.includes('camera'))return {ok:false};
+      const {to,assigned}=JSON.parse(init.body);
+      calls.push(assigned);
+      await new Promise(resolve=>setTimeout(resolve,5));
+      const via=assigned['west-entrance']?'front-2':'front-1';
+      return {ok:true,json:async()=>({backend:'rust',quiet:{nodes:['gate-stage',via,'front-9',to],meters:42,score:42}})};
+    }
+  });
+  const schedule=createAssignmentQueue();
+  function start(n){return schedule(async()=>{
+    const args={player:player(n),start:'gate-stage',mode:'rust'};
+    const route=await planner.start({...args,...game.routingContext(args.player)});
+    return game.start({...args,...route});
+  });}
+  const [a,b]=await Promise.all([start(1),start(2)]);
+  assert.equal(a.next.checkpoint,'stall-1');assert.equal(b.next.checkpoint,'stall-2');
+  assert.deepEqual(calls,[{}, {'west-entrance':1}]);
+  assert.equal(game.routingContext(player(1)).assigned['west-entrance'],undefined);
+  assert.equal(game.routingContext(player(3)).assigned['east-entrance'],1);
+  game.leave({token:a.token,player:player(1)});
+  assert.equal(game.routingContext(player(3)).assigned['west-entrance'],undefined);
+  at+=46_000;
+  assert.equal(Object.keys(game.routingContext(player(3)).assigned).length,0);
+  assert(Object.hasOwn(game.resume({token:b.token,player:player(2)}),'next'));
+  assert(!Object.hasOwn(b,'assigned')&&!Object.hasOwn(b,'visited'));
+});
+
+test('a queued assignment that times out is cancelled before it can reserve a route',async()=>{
+  const schedule=createAssignmentQueue({maxWaitMs:15});
+  let release,late=false;
+  const blocked=schedule(()=>new Promise(resolve=>{release=resolve;}));
+  await assert.rejects(schedule(()=>{late=true;}),{status:503});
+  release();
+  await blocked;
+  await schedule(()=>{});
+  assert.equal(late,false);
+});
+
+test('the 3-hour inactivity cutoff follows the last accepted scan, not resume, retry, or midnight',()=>{
+  let at=Date.parse('2026-12-13T21:59:00Z'),saved;
+  const game=createGame(graph,{load:()=>saved,save:s=>{saved=s;},now:()=>new Date(at),pick:()=>0,roll:()=>0,odds:40000});
+  const first=game.start(input(1));
+  at+=TRAIL_IDLE_MS-1000;
+  game.resume({token:first.token,player:player(1)});
+  const checked=game.scan(scan(first,1,'stall-1',0));
+  assert.equal(checked.index,1);
+  at+=TRAIL_IDLE_MS-1000;
+  game.resume({token:first.token,player:player(1)});
+  assert.equal(game.scan(scan(first,1,'stall-1',0)).replayed,true);
+  assert.throws(()=>game.scan(scan(first,1,'stall-1',1)),{status:409});
+  at+=1000;
+  assert.throws(()=>game.resume({token:first.token,player:player(1)}),{status:404});
+  assert.equal(game.sweepExpired(),1);
+  assert.equal(Object.hasOwn(saved.sessions,first.token),false);
+  assert.deepEqual(game.routingContext(player(1)).visited,['stall-1']);
+  assert.equal(saved.gifts[player(1)].length,1);
+  assert.notEqual(game.start(input(1)).token,first.token);
 });
