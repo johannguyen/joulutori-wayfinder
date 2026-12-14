@@ -8,6 +8,7 @@ import './game-map.css';
 import {GameScanner} from './game-scanner.jsx';
 import {printedTrailURL} from './checkpoint-link.js';
 import {footprints,stopName} from './trail-map.js';
+import {MarketPosterDetails} from './market-poster-details.jsx';
 
 const stateKey='joulutori.trail.token';
 const backendKey='joulutori-wayfinder.backend';
@@ -84,6 +85,7 @@ function TrailMap({state,index}){
     aria-label={to?'Footsteps to '+labelFor(targetNode):state?.complete?'Arrival checkpoint':'Keskustori Christmas market map'}
     preserveAspectRatio="xMidYMid meet">
     <image className="market-image" href={mapImage} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" aria-hidden="true"/>
+    {mapView&&<MarketPosterDetails width={MAP_W} height={MAP_H}/>}
     {pts.length>1&&<>
       <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="10" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
       <polyline points={line} fill="none" stroke="#564224" strokeWidth="1.25" strokeDasharray="2 7" strokeLinejoin="round"/>
