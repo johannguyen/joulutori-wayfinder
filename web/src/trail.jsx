@@ -29,6 +29,7 @@ const gameURL=tabletop?'/game?demo=1':'/game';
 const cleanURL=()=>history.replaceState(null,'',mapView?gameURL:'/');
 const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
 const tabletopScan=id=>'/game?'+new URLSearchParams({demo:'1',scan:id});
+const completionTitle='Congratulations, you found the mystery stall!';
 const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : node?.name??'Unknown location';
 async function gameCall(command,body) {
   const response=await fetch('/api/trail/'+command,body?{
@@ -235,7 +236,7 @@ function Game(){
   if(mapView){
     const active=journey&&!journey.complete;
     const status=/^(Round started|Checkpoint stamped\. The quieter|Trail complete|A secret gift was found|New round)/.test(notice)?'':notice;
-    const heading=journey?.complete?'Trail complete':active?labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
+    const heading=journey?.complete?completionTitle:active?labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
     const stamp=journey?`${journey.index} ${journey.index===1?'checkpoint':'checkpoints'} stamped`:'';
     function openDemo(){
       if(localhost)setLabelId(journey?.next?.checkpoint??journey?.marker??'gate-kauppakatu');

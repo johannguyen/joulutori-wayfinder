@@ -78,7 +78,7 @@ try {
     if(final){
       await marker.waitFor();
       assert.equal(await marker.getAttribute('data-next-checkpoint'),id);
-      assert.equal(await page.getByRole('heading',{name:'Trail complete',exact:true}).count(),0);
+      assert.equal(await page.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).count(),0);
     }
     const scanned=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
     await page.goto(origin+'/?scan='+id);
@@ -87,7 +87,7 @@ try {
     const step=await response.json();
     if(final){
       assert.equal(step.marker,actual.to);assert.equal(step.destination,undefined);
-      await page.getByRole('heading',{name:'Trail complete',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).waitFor();
       arrived=true;break;
     }else{
       checkHidden(step);assert.equal(step.stamp.routeRefreshed,true);
@@ -232,7 +232,7 @@ try {
   }
   assert(view.complete);
   assert.equal(view.destination,undefined);
-  await localPhone.getByRole('heading',{name:'Trail complete',exact:true}).waitFor();
+  await localPhone.getByRole('heading',{name:'Congratulations, you found the mystery stall!',exact:true}).waitFor();
   }
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
