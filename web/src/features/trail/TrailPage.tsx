@@ -1,24 +1,27 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {createRoot} from 'react-dom/client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import QRCode from 'qrcode';
-import market from '../../data/market.json';
-import mapImage from '../assets/joulutori-2026.webp';
+import rawMarket from '../../../../data/market.json';
+import { required } from '../../dom.ts';
+import type { Market, MarketNode } from '../../models/market.ts';
+import type { ScanMode, TrailRound } from '../../models/trail.ts';
+import { chooseBackend, rememberBackend } from '../../services/backend-preference.ts';
+import { printedTrailURL } from '../../services/checkpoint-links.ts';
+import { errorMessage, HttpError } from '../../services/http.ts';
+import { validMarket } from '../../services/planner-api.ts';
+import { gameCall } from '../../services/trail-api.ts';
+import { labelFor } from '../../services/trail-map.ts';
+import { forgetRound, rememberRound, roundToken } from '../../services/trail-session.ts';
+import { GameScanner } from './GameScanner.tsx';
+import { TrailMap } from './TrailMap.tsx';
 import './trail.css';
 import './game-map.css';
-import {GameScanner} from './game-scanner.jsx';
-import {printedTrailURL} from './checkpoint-link.js';
-import {footprints,stopName} from './trail-map.js';
-import {MarketPosterDetails} from './market-poster-details.jsx';
 
-const stateKey='joulutori.trail.token';
-const backendKey='joulutori-wayfinder.backend';
-const sessionMemory={};
-function get(key){try{return localStorage.getItem(key);}catch{return sessionMemory[key]??null;}}
-function set(key,value){sessionMemory[key]=value;try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch{}}
-function forgetRound(){
-  set(stateKey,null);
-  try{sessionStorage.removeItem(backendKey);}catch{}
+function checkedMarket(value: unknown): Market {
+  if (!validMarket(value)) throw new Error('Invalid bundled market layout.');
+  return value;
 }
+const market = checkedMarket(rawMarket);
 function expiredRound(){
   forgetRound();
   location.replace('/');
@@ -37,101 +40,30 @@ const localhost=mapView&&['localhost','127.0.0.1','[::1]'].includes(location.hos
 const pickerEnabled=localhost||tabletop;
 const gameURL=tabletop?'/game?demo=1':'/game';
 const cleanURL=()=>history.replaceState(null,'',mapView?gameURL:'/');
-const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
-const tabletopScan=id=>'/game?'+new URLSearchParams({demo:'1',scan:id});
+const scannerUrl=(mode: ScanMode)=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
+const tabletopScan=(id: string)=>'/game?'+new URLSearchParams({demo:'1',scan:id});
 const completionTitle='Congratulations, you found the mystery stall!';
 const giftWin='Congratulations, you won a gift!';
-const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : stopName(node);
-async function gameCall(command,body) {
-  let preferred=body?.preferred;
-  try{preferred??=sessionStorage.getItem(backendKey);}catch{}
-  const response=await fetch('/api/trail/'+command,{
-    method:'POST',
-    headers:{'Content-Type':'application/json',...(['rust','dotnet'].includes(preferred)?{'X-Trail-Backend':preferred}:{})},
-    body:JSON.stringify(body??{}),cache:'no-store',signal:AbortSignal.timeout(6000)
-  });
-  let payload;try{payload=await response.json();}catch{throw new Error('Secret Trail is unavailable. Try again shortly.');}
-  if(!response.ok)throw Object.assign(new Error(payload.error??'Secret Trail is unavailable.'),{status:response.status});
-  return payload;
-}
-const MAP_W=1050, MAP_H=668;
-function focusBox(points,ratio){
-  if(!points.length)return [0,0,MAP_W,MAP_H];
-  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const minW=Math.max(160,x1-x0+100),minH=Math.max(140,y1-y0+94);
-  let w=Math.max(minW,minH*ratio),h=w/ratio;
-  if(w>MAP_W||h>MAP_H){w=Math.min(w,MAP_W);h=Math.min(h,MAP_H);}
-  const x=Math.max(0,Math.min(MAP_W-w,(x0+x1-w)/2));
-  const y=Math.max(0,Math.min(MAP_H-h,(y0+y1-h)/2));
-  return [x,y,w,h];
-}
-function TrailMap({state,index}){
-  const [aspect,setAspect]=useState(1.25);
-  const svg=useRef(null);
-  useEffect(()=>{
-    const node=svg.current;
-    if(!node||typeof ResizeObserver==='undefined')return;
-    const observer=new ResizeObserver(([entry])=>{
-      const {width,height}=entry.contentRect;
-      if(width>0&&height>0)setAspect(width/height);
-    });
-    observer.observe(node);
-    return()=>observer.disconnect();
-  },[]);
-  const from=index.get(state?.position), targetNode=index.get(state?.next?.checkpoint);
-  const pts=state?.next?.points??[];
-  const to=targetNode??pts.at(-1);
-  const marks=footprints(pts), cadence=Math.min(145,2100/Math.max(1,marks.length));
-  const box=focusBox(pts.length?[...pts,...(from?[from]:[]),...(to?[to]:[])]:from?[from]:[],aspect);
-  const line=pts.map(p=>p.x+','+p.y).join(' ');
-  return <svg ref={svg} className="game-map" viewBox={box.join(' ')} role="img"
-    aria-label={to?'Footsteps to '+labelFor(targetNode):state?.complete?'Arrival checkpoint':'Keskustori Christmas market map'}
-    preserveAspectRatio="xMidYMid meet">
-    <image className="market-image" href={mapImage} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" aria-hidden="true"/>
-    {mapView&&<MarketPosterDetails width={MAP_W} height={MAP_H}/>}
-    {pts.length>1&&<>
-      <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="10" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
-      <polyline points={line} fill="none" stroke="#564224" strokeWidth="1.25" strokeDasharray="2 7" strokeLinejoin="round"/>
-      {marks.map(({x,y,angle,side},i)=><g key={i} className="shoeprint" transform={'translate('+x+' '+y+') rotate('+angle+')'}
-        style={{'--step-delay':i*cadence+'ms','--walk-cycle':marks.length*cadence+1800+'ms'}} fill="#302115" aria-hidden="true">
-        <g transform={'scale('+(side*.75)+' .75)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
-          <path d="M-2.6-4.8h5.3m-5.1 2.2h4.5" stroke="#f0d7a1" strokeWidth=".55" opacity=".56"/></g>
-      </g>)}
-    </>}
-    {from&&<g transform={'translate('+from.x+' '+from.y+')'}><circle r="9" fill="#204b3a" stroke="#fff9e6" strokeWidth="2"/><circle r="2" fill="#fff9e6"/><text className="map-pin-label" y="24" textAnchor="middle" fill="#173629" fontWeight="bold" fontSize="12">YOU</text></g>}
-    {to&&<g data-next-stop={state.next.checkpoint} className="next-stop-marker"
-      transform={'translate('+to.x+' '+to.y+')'} aria-hidden="true">
-      <g className="next-stop-ink" stroke="#56321d" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M-9-5-16-8l3 5-3 5 7-1m18-4 7-5-3 6 3 4-7-1" fill="#d9b477" strokeWidth="1.1"/>
-        <path d="M-11-6Q-4-10 0-8q6-2 11 2L9 4q-5 5-9 5-6 0-9-5z" fill="#fff0c1" strokeWidth="1.6"/>
-        <path d="M-8-4q4-3 8-2 5-1 8 2M-7 3q4 4 7 4 4 0 7-4" fill="none" strokeWidth=".7"/>
-        <path d="M0-5q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5z" fill="#56321d" stroke="none"/>
-      </g>
-    </g>}
-  </svg>;
-}
 function Game(){
-  const [journey,setJourney]=useState(null), [busy,setBusy]=useState(true), [notice,setNotice]=useState('');
-  const [wrong,setWrong]=useState(null), [retry,setRetry]=useState(false), [scanMode,setScanMode]=useState(null);
+  const [journey,setJourney]=useState<TrailRound | null>(null), [busy,setBusy]=useState(true), [notice,setNotice]=useState('');
+  const [wrong,setWrong]=useState<string | null>(null), [retry,setRetry]=useState(false), [scanMode,setScanMode]=useState<ScanMode | null>(null);
   const [labelOpen,setLabelOpen]=useState(false),[labelId,setLabelId]=useState(initialScan??initialStart??'gate-kauppakatu'),[qr,setQr]=useState('');
-  const demoDrawer=useRef(null);
-  const [printable,setPrintable]=useState([]),[printing,setPrinting]=useState(false);
+  const demoDrawer=useRef<HTMLDialogElement>(null);
+  const [printable,setPrintable]=useState<Array<[MarketNode, string]>>([]),[printing,setPrinting]=useState(false);
   const index=useMemo(()=>new Map(market.nodes.map(n=>[n.id,n])),[]);
   const signs=useMemo(()=>market.nodes.filter(n=>n.kind==='stall'||n.kind==='gate').sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})),[]);
-  const qrUrl=id=>printedTrailURL(id,location.origin);
-  const validSign=id=>['stall','gate'].includes(index.get(id)?.kind);
-  function engine(){
-    try{const b=sessionStorage.getItem(backendKey);if(b==='rust'||b==='dotnet')return b;}catch{}
-    return Math.random()<.5?'rust':'dotnet';
-  }
-  async function begin(start,force=false){
-    const t=await gameCall('start',{start,preferred:engine(),force});
-    set(stateKey,t.token);
-    try{sessionStorage.setItem(backendKey,t.backend);}catch{}
+  const qrUrl=(id: string)=>printedTrailURL(id,location.origin);
+  const validSign=(id: string)=>{
+    const kind=index.get(id)?.kind;
+    return kind==='stall'||kind==='gate';
+  };
+  async function begin(start: string,force=false){
+    const t=await gameCall('start',{start,preferred:chooseBackend(),force});
+    rememberRound(t.token);
+    rememberBackend(t.backend);
     return t;
   }
-  async function applyScan(entry,sign,{newRound=false,announce=setNotice,rememberWrong=setWrong}={}){
+  async function applyScan(entry: TrailRound | null,sign: string,{newRound=false,announce=setNotice,rememberWrong=setWrong}={}){
     rememberWrong(null);
     if(!entry){
       const updated=await begin(sign);
@@ -153,20 +85,20 @@ function Game(){
     }
     try{
       const updated=await gameCall('scan',{token:entry.token,checkpoint:sign,index:entry.index});
-      try{sessionStorage.setItem(backendKey,updated.backend);}catch{}
+      rememberBackend(updated.backend);
       announce(updated.stamp?.won&&!updated.replayed?giftWin:updated.complete?'Trail complete.':updated.stamp?.previousRoute?
         'Follow the last route.':'Checkpoint stamped. The quieter route was checked again.');
       return updated;
     }catch(error){
-      if(error.status===404&&mapView){expiredRound();return entry;}
-      if(error.status!==409)throw error;
+      if(error instanceof HttpError&&error.status===404&&mapView){expiredRound();return entry;}
+      if(!(error instanceof HttpError)||error.status!==409)throw error;
       rememberWrong(sign);
       announce(mapView?'That isn’t the next checkpoint. Follow the footsteps to the next sign.':'That isn’t the next checkpoint. Follow the footsteps, or start a fresh round from this sign.');
       return entry;
     }
   }
 
-  async function scanHere(sign){
+  async function scanHere(sign: string){
     setScanMode(null);
     if(busy||!validSign(sign))return;
     setBusy(true);setRetry(false);setNotice('');
@@ -175,7 +107,7 @@ function Game(){
       setJourney(updated);
       if(localhost&&updated!==journey)demoDrawer.current?.close();
     }
-    catch(error){setNotice(error.message);}
+    catch(error){setNotice(errorMessage(error));}
     finally{setBusy(false);}
   }
   useEffect(()=>{
@@ -183,12 +115,12 @@ function Game(){
     async function boot(){
       const linkSign=initialScan??initialStart;
       if(linkSign&&!validSign(linkSign))throw new Error('Unrecognized QR. Scan a stall or gate sign.');
-      const token=get(stateKey);
-      let entry=null;
+      const token=roundToken();
+      let entry: TrailRound | null=null;
       if(token){
         try{entry=await gameCall('resume',{token});}
         catch(error){
-          if(error.status!==404)throw error;
+          if(!(error instanceof HttpError)||error.status!==404)throw error;
           if(!mounted)return;
           if(mapView&&!linkSign){expiredRound();return;}
           forgetRound();
@@ -203,7 +135,7 @@ function Game(){
       if(!mounted)return;
       setJourney(entry);cleanURL();
     }
-    boot().catch(error=>{if(mounted){setNotice(error.message);setRetry(true);}}).finally(()=>{if(mounted)setBusy(false);});
+    boot().catch(error=>{if(mounted){setNotice(errorMessage(error));setRetry(true);}}).finally(()=>{if(mounted)setBusy(false);});
     return()=>{mounted=false;};
   },[]);
   useEffect(()=>{
@@ -211,13 +143,13 @@ function Game(){
     const token=journey?.token;if(!token)return;
     let active=true,checking=false;
     async function verifyRound(){
-      if(!active||checking||document.visibilityState==='hidden'||get(stateKey)!==token)return;
+      if(!active||checking||document.visibilityState==='hidden'||roundToken()!==token)return;
       checking=true;
       try{await gameCall('resume',{token});}
-      catch(error){if(active&&error.status===404&&get(stateKey)===token)expiredRound();}
+      catch(error){if(active&&error instanceof HttpError&&error.status===404&&roundToken()===token)expiredRound();}
       finally{checking=false;}
     }
-    function onReturn(event){if(event.persisted)void verifyRound();}
+    function onReturn(event: PageTransitionEvent){if(event.persisted)void verifyRound();}
     document.addEventListener('visibilitychange',verifyRound);
     addEventListener('pageshow',onReturn);
     return()=>{
@@ -229,11 +161,11 @@ function Game(){
     QRCode.toDataURL(qrUrl(labelId),{width:300,margin:4,errorCorrectionLevel:'M'}).then(data=>{if(!stop)setQr(data);}).catch(()=>{if(!stop)setNotice('Could not generate that label.');});
     return()=>{stop=true;};
   },[labelOpen,labelId,index]);
-  async function replay(id){
+  async function replay(id: string){
     if(busy||!validSign(id))return;
     setBusy(true);setRetry(false);
     try{const j=await begin(id,true);setJourney(j);setWrong(null);setNotice('New mystery round started. Follow the footsteps to your next checkpoint.');}
-    catch(error){setNotice(error.message);}
+    catch(error){setNotice(errorMessage(error));}
     finally{setBusy(false);}
   }
   async function leave(){
@@ -245,18 +177,18 @@ function Game(){
       setJourney(null);setWrong(null);setNotice('');setRetry(false);setScanMode(null);
       setLabelId('gate-kauppakatu');setQr('');setLabelOpen(false);
       demoDrawer.current?.close();cleanURL();
-    }catch(error){setNotice(error.message);}
+    }catch(error){setNotice(errorMessage(error));}
     finally{setBusy(false);}
   }
   async function printLabels(){
     setPrinting(true);
     try{
-      const next=[];for(const n of signs)next.push([n,await QRCode.toDataURL(qrUrl(n.id),{width:255,margin:4,errorCorrectionLevel:'M'})]);
+      const next: Array<[MarketNode, string]>=[];for(const n of signs)next.push([n,await QRCode.toDataURL(qrUrl(n.id),{width:255,margin:4,errorCorrectionLevel:'M'})]);
       setPrintable(next);setTimeout(()=>window.print(),120);
     }catch{setNotice('Could not generate the print sheet.');}
     finally{setPrinting(false);}
   }
-  const next=index.get(journey?.next?.checkpoint);
+  const next=journey?.next?index.get(journey.next.checkpoint):undefined;
   const labels=<section className="trail-card labels">
         {!mapView&&<><h2>QR signs</h2><p>Print the signs or test a scan without a camera.</p></>}
         <label htmlFor="demo-label">Sign location</label><select id="demo-label" value={labelId} onChange={e=>setLabelId(e.target.value)}>
@@ -275,7 +207,7 @@ function Game(){
     const heading=journey?.complete?completionTitle:active?'Go to '+labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
     function openDemo(){
       if(localhost)setLabelId(journey?.next?.checkpoint??journey?.marker??'gate-kauppakatu');
-      demoDrawer.current.showModal();
+      demoDrawer.current?.showModal();
     }
     return <div className="parchment-game">
       <main className="game-stage">
@@ -284,7 +216,7 @@ function Game(){
             <h1>{heading}</h1>
             <button type="button" className="demo-toggle" onClick={openDemo} aria-label="Demo &amp; setup" title="Demo &amp; setup">⋯</button>
           </header>
-          <TrailMap key={journey?journey.token+':'+journey.index:'idle'} state={journey} index={index}/>
+          <TrailMap key={journey?journey.token+':'+journey.index:'idle'} state={journey} index={index} cleanArtwork/>
         </section>
         <div className="game-dock">
           {status&&<p className={'game-status'+(status===giftWin?' game-win':'')} role="status">{status}</p>}
@@ -342,4 +274,4 @@ function Game(){
     <div className="trail-print">{printable.map(([n,src])=><article key={n.id}><strong>{labelFor(n)}</strong><img src={src} alt=""/><span>{n.id}</span></article>)}</div>
   </div>;
 }
-createRoot(document.getElementById('secret-trail')).render(<Game/>);
+createRoot(required('#secret-trail', HTMLElement)).render(<Game/>);

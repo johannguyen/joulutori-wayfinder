@@ -1,172 +1,120 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouteView } from './route-view.jsx';
 import QRCode from 'qrcode';
-import { connect, validMarket, validRoute } from './api.js';
-import { displayName, filteredPlaces, goodsText, nodeDirection, stallNumber, turnDirection, walkingLegs } from './market.js';
-import './style.css';
+import { element, required } from '../../dom.ts';
+import type { Market, MarketEdge, MarketNode, PlannedRoute, RouteKind, RoutePath, Scenario, WalkingLeg } from '../../models/market.ts';
+import { plannerStartURL } from '../../services/checkpoint-links.ts';
+import { connect, isScenario, validMarket, validPathForMap } from '../../services/planner-api.ts';
+import type { PlannerRequest } from '../../services/planner-api.ts';
+import { comparePlaces, displayName, nodeDirection, placeLabel, turnDirection, walkingLegs } from '../../services/market-routing.ts';
+import { makeCombo } from './PlacePicker.ts';
+import { RouteView } from './RouteView.tsx';
+import type { DirectionsData, RouteChoice } from './RouteView.tsx';
+import './planner.css';
 
-const $ = selector => document.querySelector(selector);
-const el = (tag, css, text) => {
-  const item = document.createElement(tag);
-  if (css) item.className = css;
-  if (text !== undefined) item.textContent = text;
-  return item;
+const ui = {
+  'plan-form': required('#plan-form', HTMLFormElement),
+  'origin': required('#origin', HTMLInputElement),
+  'destination': required('#destination', HTMLInputElement),
+  'plan': required('#plan', HTMLButtonElement),
+  'start-note': required('#start-note', HTMLElement),
+  'data-status': required('#data-status', HTMLElement),
+  'route-status': required('#route-status', HTMLElement),
+  'checkpoint-link': required('#checkpoint-link', HTMLAnchorElement),
+  'sample-route': required('#sample-route', HTMLButtonElement),
+  'phase': required('#phase', HTMLElement),
+  'backend': required('#backend', HTMLElement),
+  'qr-dialog': required('#qr-dialog', HTMLDialogElement),
+  'close-qr': required('#close-qr', HTMLButtonElement),
+  'qr-place': required('#qr-place', HTMLSelectElement),
+  'loopback-note': required('#loopback-note', HTMLElement),
+  'qr-image': required('#qr-image', HTMLImageElement),
+  'qr-name': required('#qr-name', HTMLElement),
+  'qr-url': required('#qr-url', HTMLAnchorElement),
+  'print-qr': required('#print-qr', HTMLButtonElement),
+  'qr-status': required('#qr-status', HTMLElement),
+  'print-sheet': required('#print-sheet', HTMLElement),
 };
-const ui = Object.fromEntries(['plan-form', 'origin', 'destination', 'plan', 'start-note', 'data-status',
-  'route-status', 'checkpoint-link', 'sample-route', 'phase', 'backend', 'qr-dialog',
-  'close-qr', 'qr-place', 'loopback-note', 'qr-image', 'qr-name', 'qr-url', 'print-qr', 'qr-status', 'print-sheet'
-].map(id => [id, document.getElementById(id)]));
 
-const state = {
+interface PlannerState {
+  graph: Market | null;
+  request: PlannerRequest | null;
+  index: Map<string, MarketNode>;
+  edges: Map<string, MarketEdge>;
+  route: PlannedRoute | null;
+  kind: RouteKind;
+  scenario: Scenario;
+  current: string | null;
+  origin: string | null;
+  destination: string | null;
+  crossed: string[];
+  incoming: string | null;
+  stale: boolean;
+  pending: boolean;
+  controller: AbortController | null;
+  message: string;
+  arrived: boolean;
+}
+
+const state: PlannerState = {
   graph: null, request: null, index: new Map(), edges: new Map(),
   route: null, kind: 'quiet', scenario: 'auto', current: null, origin: null, destination: null,
   crossed: [], incoming: null, stale: false, pending: false, controller: null, message: '', arrived: false,
 };
-const scenarioLabel = {
+const scenarioLabel: Record<Scenario, string> = {
   calm: 'Calmer aisles', west: 'West aisle rush', east: 'East aisle rush', auto: 'Automatic cycle',
 };
 const routeLabel = { quiet: 'Quieter walk', shortest: 'Shortest walk' };
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
-const m = n => number.format(n) + ' m';
-const comparePlaces = (a, b) => a.kind === b.kind
-  ? a.id.localeCompare(b.id, 'en', { numeric: true }) : (a.kind === 'gate' ? -1 : 1);
-function placeLabel(place) {
-  if (place.kind !== 'stall') return place.name;
-  const numberLabel = `Stall ${stallNumber(place.id)}`;
-  return numberLabel.toLowerCase() === place.name.toLowerCase() ? numberLabel : `${numberLabel} · ${place.name}`;
-}
-
-function makeCombo(input, list, items, onSelect) {
-  let selected = null;
-  let options = [];
-  let active = -1;
-  let opened = false;
-
-  function choose(node, notify = true) {
-    selected = node;
-    input.value = placeLabel(node);
-    close();
-    if (notify) onSelect?.(node);
-  }
-  function focusOption(i) {
-    active = i;
-    for (const [j, option] of [...list.children].entries()) option.setAttribute('aria-selected', String(j === active && !!options[j]));
-    const child = list.children[active];
-    if (child) {
-      input.setAttribute('aria-activedescendant', child.id);
-      child.scrollIntoView({ block: 'nearest' });
-    } else input.removeAttribute('aria-activedescendant');
-  }
-  function show() {
-    opened = true;
-    const search = selected && input.value === placeLabel(selected) ? '' : input.value;
-    options = filteredPlaces(items, search);
-    list.replaceChildren();
-    if (!options.length) list.append(el('li', 'no-results', 'No matching locations'));
-    for (const [idx, node] of options.entries()) {
-      const row = el('li', 'suggestion');
-      row.id = list.id + '-' + idx;
-      row.setAttribute('role', 'option');
-      row.setAttribute('aria-selected', 'false');
-      row.append(el('span', 'suggestion-name', placeLabel(node)));
-      const goods = goodsText(node);
-      if (goods) row.append(el('span', 'suggestion-goods', goods));
-      row.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') event.preventDefault(); });
-      row.addEventListener('click', () => { input.focus({ preventScroll: true }); choose(node); });
-      list.append(row);
-    }
-    active = -1;
-    list.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    input.removeAttribute('aria-activedescendant');
-  }
-  function close() {
-    opened = false;
-    active = -1;
-    list.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-    input.removeAttribute('aria-activedescendant');
-  }
-
-  input.addEventListener('input', () => { selected = null; show(); });
-  input.addEventListener('click', () => { if (!opened) show(); });
-  input.addEventListener('blur', () => { setTimeout(() => { if (!input.matches(':focus')) close(); }, 120); });
-  input.addEventListener('keydown', event => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!opened) show();
-      if (options.length) focusOption(active < 0 && event.key === 'ArrowUp' ? options.length - 1
-        : (active + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
-    } else if (event.key === 'Escape' && opened) {
-      event.preventDefault(); close();
-    } else if (event.key === 'Enter' && opened && options.length) {
-      if (active >= 0 || !selected) {
-        event.preventDefault();
-        choose(options[Math.max(0, active)]);
-      } else close();
-    } else if (event.key === 'Tab') {
-      close();
-    }
-  });
-
-  return {
-    choose,
-    get() {
-      if (selected) return selected;
-      const matches = filteredPlaces(items, input.value);
-      return input.value.trim() && matches.length === 1 ? matches[0] : null;
-    },
-  };
-}
-
+const m = (n: number) => number.format(n) + ' m';
 function status() {
   const text = state.message;
   if (ui['route-status'].textContent !== text) ui['route-status'].textContent = text;
   ui['route-status'].hidden = !text;
   ui['data-status'].textContent = !state.graph ? state.stale ? 'Unavailable' : 'Connecting' : state.stale ? 'Update delayed' : 'Simulated data';
   ui['data-status'].classList.toggle('delayed', state.stale);
-  ui.phase.textContent = state.route ? scenarioLabel[state.route.phase] ?? scenarioLabel[state.scenario] : 'Awaiting a route';
+  ui.phase.textContent = state.route ? scenarioLabel[state.route.phase ?? state.scenario] : 'Awaiting a route';
   const backend = state.route?.backend;
   ui.backend.textContent = backend === 'dotnet' ? 'ASP.NET Core' : backend === 'rust' ? 'Rust' : '';
 }
 
-const routeRoot = createRoot($('#route-react-root'));
+const routeRoot = createRoot(required('#route-react-root', HTMLElement));
 const mounts = {
-  choices: $('#route-choices-mount'),
-  map: $('#map-mount'),
-  directions: $('#directions-mount'),
+  choices: required('#route-choices-mount', HTMLElement),
+  map: required('#map-mount', HTMLElement),
+  directions: required('#directions-mount', HTMLElement),
 };
 
-function chooseRoute(kind) {
+function chooseRoute(kind: RouteKind) {
   if (state.kind === kind) return;
   state.kind = kind;
   state.message = `${routeLabel[kind]} selected.`;
   paint();
 }
 
-function instruction(routePath, {from, to}) {
+function instruction(routePath: RoutePath, {from, to}: WalkingLeg) {
   const here = state.index.get(routePath.nodes[from]);
   const next = state.index.get(routePath.nodes[from + 1]);
-  const previous = state.index.get(from === 0 ? state.incoming : routePath.nodes[from - 1]);
+  const previousId = from === 0 ? state.incoming : routePath.nodes[from - 1];
+  const previous = previousId ? state.index.get(previousId) : undefined;
   const target = state.index.get(routePath.nodes[to]);
   const label = target?.kind === 'stall' ? placeLabel(target) : displayName(target);
   const direction = nodeDirection(here, next);
   if (!previous) return `Head ${direction || 'onward'} to ${label}`;
   return `${turnDirection(previous, here, next) || 'Continue'} toward ${label}`;
 }
-function getDirections(path, legs) {
+function getDirections(path: RoutePath | undefined, legs: WalkingLeg[]): DirectionsData | null {
   if (state.arrived || path?.nodes.length === 1) return {
     step: '✓', title: 'Destination reached',
-    instruction: displayName(state.index.get(state.destination)),
+    instruction: displayName(state.destination ? state.index.get(state.destination) : undefined),
     details: 'You’ve confirmed your final checkpoint.', arrived: true,
   };
-  if (!legs.length) return null;
+  if (!path || !legs.length) return null;
   const step = state.crossed.length + 1;
   return {
     step, title: state.stale ? 'Last available instruction' : 'Next checkpoint',
     instruction: instruction(path, legs[0]),
-    details: `${m(legs[0].meters)} · From ${displayName(state.index.get(state.current))}`,
+    details: `${m(legs[0].meters)} · From ${displayName(state.current ? state.index.get(state.current) : undefined)}`,
     stale: state.stale,
     remaining: legs.slice(1).map((leg, index) => ({
       step: step + index + 1, instruction: instruction(path, leg), length: m(leg.meters),
@@ -180,7 +128,7 @@ function paint() {
   const {route, graph, index, edges, kind, current, origin, destination, stale} = state;
   const path = route?.[kind];
   const legs = walkingLegs(path, index, edges);
-  const choices = route ? ['quiet', 'shortest'].map(id => ({
+  const choices: RouteChoice[] = route ? (['quiet', 'shortest'] as const).map(id => ({
     kind: id, title: routeLabel[id], length: m(route[id].meters), selected: id === kind,
     note: route.quiet.edges.join(',') === route.shortest.edges.join(',') ? 'Both choices use the same path'
       : id === 'shortest' ? 'Distance only'
@@ -191,21 +139,10 @@ function paint() {
     map: {
       graph, nodes: index, edges, route, kind, current, origin, destination, stale, nextCheckpoint: legs[0]?.checkpoint,
       description: path
-        ? `${routeLabel[kind]}, ${m(path.meters)}. From ${displayName(index.get(current))} to ${displayName(index.get(destination))}.`
+        ? `${routeLabel[kind]}, ${m(path.meters)}. From ${displayName(current ? index.get(current) : undefined)} to ${displayName(destination ? index.get(destination) : undefined)}.`
         : 'Illustrative market layout showing stalls, walking aisles, and the four entrances.',
     },
   }));
-}
-
-function validPathForMap(candidate, from, to) {
-  if (!validRoute(candidate)) return false;
-  return [candidate.quiet, candidate.shortest].every(path =>
-    path.nodes[0] === from && path.nodes.at(-1) === to &&
-    path.edges.every((edgeId, i) => {
-      const edge = state.edges.get(edgeId);
-      return edge && ((edge.a === path.nodes[i] && edge.b === path.nodes[i+1]) ||
-        (edge.b === path.nodes[i] && edge.a === path.nodes[i+1]));
-    }));
 }
 
 async function refresh(reason = 'timer') {
@@ -217,7 +154,7 @@ async function refresh(reason = 'timer') {
   state.pending = true;
   try {
     const params = new URLSearchParams({ from: current, to: destination, scenario });
-    const data = await state.request('/api/route?' + params, candidate => validPathForMap(candidate, current, destination), control.signal);
+    const data = await state.request('/api/route?' + params, (candidate): candidate is PlannedRoute => validPathForMap(candidate, current, destination, state.edges), control.signal);
     if (control.signal.aborted) return;
     const previously = state.route?.[state.kind].edges.join(',');
     const changed = previously && previously !== data[state.kind].edges.join(',');
@@ -243,7 +180,7 @@ function advance() {
   const path = state.route?.[state.kind];
   const leg = walkingLegs(path, state.index, state.edges)[0];
   const next = leg?.checkpoint;
-  if (!next || state.stale) return;
+  if (!path || !next || !state.current || state.stale) return;
   state.controller?.abort();
   state.pending = false;
   state.crossed.push(state.current);
@@ -256,14 +193,14 @@ function advance() {
   if (!state.arrived) void refresh('checkpoint');
 }
 
-function applyScenario(scenario) {
+function applyScenario(scenario: Scenario) {
   state.scenario = scenario;
-  for (const button of document.querySelectorAll('[data-scenario]')) button.setAttribute('aria-pressed', String(button.dataset.scenario === scenario));
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-scenario]')) button.setAttribute('aria-pressed', String(button.dataset.scenario === scenario));
 }
 
-for (const button of document.querySelectorAll('[data-scenario]')) {
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-scenario]')) {
   button.addEventListener('click', () => {
-    if (state.scenario === button.dataset.scenario) return;
+    if (!isScenario(button.dataset.scenario) || state.scenario === button.dataset.scenario) return;
     applyScenario(button.dataset.scenario);
     if (state.route) {
       state.stale = true;
@@ -274,14 +211,17 @@ for (const button of document.querySelectorAll('[data-scenario]')) {
   });
 }
 
-let qrCache = new Map();
+const qrCache = new Map<string, Promise<string>>();
 let qrGeneration = 0;
-const qrAddress = id => new URL('/planner.html?' + new URLSearchParams({ start: id }), location.origin).href;
-function qrImage(id) {
-  if (!qrCache.has(id)) qrCache.set(id, QRCode.toDataURL(qrAddress(id), {
+const qrAddress = (id: string) => plannerStartURL(id, location.origin);
+function qrImage(id: string): Promise<string> {
+  const cached = qrCache.get(id);
+  if (cached) return cached;
+  const image = QRCode.toDataURL(qrAddress(id), {
     errorCorrectionLevel: 'M', margin: 4, width: 240, color: { dark: '#172c23', light: '#ffffff' },
-  }).catch(error => { qrCache.delete(id); throw error; }));
-  return qrCache.get(id);
+  }).catch(error => { qrCache.delete(id); throw error; });
+  qrCache.set(id,image);
+  return image;
 }
 async function previewQr() {
   const target = state.index.get(ui['qr-place'].value);
@@ -300,7 +240,7 @@ async function previewQr() {
     if (request === qrGeneration) ui['qr-status'].textContent = 'The QR code could not be generated. Use the start link instead.';
   }
 }
-$('[data-open-qr]').addEventListener('click', () => {
+required('[data-open-qr]', HTMLButtonElement).addEventListener('click', () => {
   ui['qr-dialog'].showModal();
   ui['loopback-note'].hidden = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   if (state.graph) {
@@ -317,14 +257,14 @@ ui['print-qr'].addEventListener('click', async () => {
   try {
     const locations = state.graph.nodes.filter(n => n.kind !== 'junction').sort(comparePlaces);
     const signs = await Promise.all(locations.map(async node => {
-      const sign = el('article', 'print-sign');
-      const img = el('img');
+      const sign = element('article', 'print-sign');
+      const img = element('img');
       img.alt = `QR code for ${placeLabel(node)}`;
       img.src = await qrImage(node.id);
-      sign.append(el('h3', '', placeLabel(node)), img, el('p', '', 'Scan to start a route here'));
+      sign.append(element('h3', '', placeLabel(node)), img, element('p', '', 'Scan to start a route here'));
       return sign;
     }));
-    ui['print-sheet'].replaceChildren(el('h1', '', 'Joulutori · QR start signs'), ...signs);
+    ui['print-sheet'].replaceChildren(element('h1', '', 'Joulutori · QR start signs'), ...signs);
     ui['qr-status'].textContent = `${signs.length} signs ready.`;
     window.print();
   } catch {
@@ -346,10 +286,10 @@ async function init() {
   const startId = params.get('start');
   const scanned = places.find(p => p.id === startId);
   const defaultStart = scanned ?? places.find(p => p.id === 'gate-kauppakatu') ?? places[0];
-  const origin = makeCombo(ui.origin, $('#origin-options'), places, () => {
+  const origin = makeCombo(ui.origin, required('#origin-options', HTMLUListElement), places, () => {
     ui['start-note'].hidden = true;
   });
-  const destination = makeCombo(ui.destination, $('#destination-options'), stalls);
+  const destination = makeCombo(ui.destination, required('#destination-options', HTMLUListElement), stalls);
   const preservedDestination = stalls.find(node => node.id === params.get('to'));
   if (preservedDestination) destination.choose(preservedDestination, false);
   if (defaultStart) {
@@ -367,14 +307,14 @@ async function init() {
   ui.destination.disabled = false;
   ui.plan.disabled = false;
   ui['qr-place'].replaceChildren(...places.map(node => {
-    const option = el('option', '', placeLabel(node));
+    const option = element('option', '', placeLabel(node));
     option.value = node.id;
     return option;
   }));
   if (ui['qr-dialog'].open) void previewQr();
   paint();
 
-  function plan(event) {
+  function plan(event?: Event) {
     event?.preventDefault();
     const from = origin.get();
     const to = destination.get();

@@ -4,7 +4,7 @@ COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
 COPY data/ /src/data/
-RUN npm test && npm run build
+RUN npm run typecheck && npm test && npm run build
 
 FROM rust:bookworm AS rust-build
 WORKDIR /src

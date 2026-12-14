@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { validMarket, validRoute } from '../src/api.js';
-import { filteredPlaces, nodeDirection, turnDirection, walkingLegs } from '../src/market.js';
+import { validMarket, validRoute } from '../src/services/planner-api.ts';
+import { filteredPlaces, nodeDirection, turnDirection, walkingLegs } from '../src/services/market-routing.ts';
 
-const graph = JSON.parse(await readFile(new URL('../../data/market.json', import.meta.url), 'utf8'));
+const graph: unknown = JSON.parse(await readFile(new URL('../../data/market.json', import.meta.url), 'utf8'));
+assert(validMarket(graph));
 const places = graph.nodes.filter(n => n.kind !== 'junction');
 
 test('search resolves numbered stalls exactly, by shop goods, and by gate name', () => {

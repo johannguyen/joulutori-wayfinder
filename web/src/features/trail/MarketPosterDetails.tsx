@@ -1,4 +1,4 @@
-import React,{useId} from 'react';
+import {useId} from 'react';
 
 // Regions in the original poster's 1800×1146 coordinate space. Only cover
 // the printed header, opening hours and social links, not map landmarks.
@@ -8,7 +8,7 @@ const posterDetails=[
   {x:1169,y:387,width:554,height:41,colors:['#ffeabf','#fee7b1','#fee2a1']},
 ];
 
-export function MarketPosterDetails({width,height}){
+export function MarketPosterDetails({width,height}: {width: number; height: number}){
   const prefix=useId();
   const softEdge=prefix+'-soft-edge';
   return <svg width={width} height={height} viewBox="0 0 1800 1146"

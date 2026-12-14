@@ -1,15 +1,21 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {trailSignId} from './checkpoint-link.js';
-import {createQrReader} from './qr-reader.js';
+import {useEffect,useRef,useState} from 'react';
+import {trailSignId} from '../../services/checkpoint-links.ts';
+import {createQrReader} from '../../services/qr-reader.ts';
 
-export function GameScanner({mode,onClose,onScan}){
-  const dialog=useRef(null), video=useRef(null), reader=useRef(null);
+import type { ScanMode } from '../../models/trail.ts';
+
+type ScannerProps = { mode: ScanMode; onClose(): void; onScan(id: string): void };
+export function GameScanner({mode,onClose,onScan}: ScannerProps){
+  const dialog=useRef<HTMLDialogElement>(null), video=useRef<HTMLVideoElement>(null);
+  const reader=useRef<ReturnType<typeof createQrReader> | null>(null);
   const [status,setStatus]=useState('Opening the camera…');
   useEffect(()=>{
     const modal=dialog.current;
+    const target=video.current;
+    if(!modal||!target)return;
     modal.showModal();
     const read=createQrReader({
-      video:video.current,onStatus:setStatus,
+      video:target,onStatus:setStatus,
       onCode(code){
         const id=trailSignId(code,location.origin);
         if(!id)return false;

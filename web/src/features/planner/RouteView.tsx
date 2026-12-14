@@ -1,14 +1,51 @@
-import React from 'react';
-import marketMap from '../assets/joulutori-2026.webp';
+import type { Market, MarketEdge, MarketNode, PlannedRoute, RouteKind } from '../../models/market.ts';
+import marketMap from '../../../assets/joulutori-2026.webp';
 import { createPortal } from 'react-dom';
-import { displayName, stallNumber } from './market.js';
+import { displayName, stallNumber } from '../../services/market-routing.ts';
 
-const gateLabels = {
+type Selection = { current: string | null; origin: string | null; destination: string | null };
+type PlaceProps = Selection & { node: MarketNode };
+type MarketMapProps = Selection & {
+  graph: Market | null;
+  nodes: ReadonlyMap<string, MarketNode>;
+  edges: ReadonlyMap<string, MarketEdge>;
+  route: PlannedRoute | null;
+  kind: RouteKind;
+  nextCheckpoint?: string;
+  stale: boolean;
+  description: string;
+};
+export interface RouteChoice {
+  kind: RouteKind;
+  title: string;
+  length: string;
+  note: string;
+  selected: boolean;
+}
+export interface DirectionsData {
+  step: number | string;
+  title: string;
+  instruction: string;
+  details: string;
+  arrived?: boolean;
+  stale?: boolean;
+  remaining?: Array<{step: number; instruction: string; length: string}>;
+}
+type ViewProps = {
+  mounts: Record<'choices' | 'map' | 'directions', HTMLElement>;
+  map: MarketMapProps;
+  choices: RouteChoice[];
+  directions: DirectionsData | null;
+  onChoose(kind: RouteKind): void;
+  onAdvance(): void;
+};
+
+const gateLabels: Record<string, string> = {
   'gate-kauppakatu': 'Kauppakatu', 'gate-raatihuone': 'Raatihuone',
   'gate-north': 'North gate', 'gate-stage': 'Stage gate',
 };
 
-function Place({node: n, current, origin, destination}) {
+function Place({node: n, current, origin, destination}: PlaceProps) {
   if (n.kind === 'junction') return <circle cx={n.x} cy={n.y} r="2.6" className="junction" />;
   const selected = n.id === destination ? ' destination' : n.id === current || n.id === origin ? ' origin' : '';
   const number = stallNumber(n.id);
@@ -28,14 +65,17 @@ function Place({node: n, current, origin, destination}) {
   </g>;
 }
 
-function MarketMap({graph, nodes, edges, route, kind, current, origin, destination, nextCheckpoint, stale, description}) {
-  function line(edge, className) {
+function MarketMap({graph, nodes, edges, route, kind, current, origin, destination, nextCheckpoint, stale, description}: MarketMapProps) {
+  function line(edge: MarketEdge | undefined, className: string) {
+    if (!edge) return null;
     const a = nodes.get(edge.a);
     const b = nodes.get(edge.b);
+    if (!a || !b) return null;
     return <line key={edge.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={className} />;
   }
-  const checkpoint = nodes.get(current || origin);
-  const next = route && !stale ? nodes.get(nextCheckpoint) : null;
+  const pointId = current || origin;
+  const checkpoint = pointId ? nodes.get(pointId) : undefined;
+  const next = route && !stale && nextCheckpoint ? nodes.get(nextCheckpoint) : null;
   const other = kind === 'quiet' ? 'shortest' : 'quiet';
   return <svg id="map" viewBox="130 140 850 485" role="img" aria-labelledby="map-svg-title map-svg-desc" preserveAspectRatio="xMidYMid meet">
     <title id="map-svg-title">Tampere Christmas Market walking map</title>
@@ -65,7 +105,7 @@ function MarketMap({graph, nodes, edges, route, kind, current, origin, destinati
   </svg>;
 }
 
-function RouteChoices({choices, onChoose}) {
+function RouteChoices({choices, onChoose}: { choices: RouteChoice[]; onChoose(kind: RouteKind): void }) {
   return <div id="route-options" className="route-options" role="group" aria-label="Route choices" hidden={!choices.length}>
     {choices.map(({kind, title, length, note, selected}) =>
       <button key={kind} type="button" className={'route-choice ' + kind} aria-pressed={selected} onClick={() => onChoose(kind)}>
@@ -75,7 +115,7 @@ function RouteChoices({choices, onChoose}) {
   </div>;
 }
 
-function Directions({directions, advance}) {
+function Directions({directions, advance}: { directions: DirectionsData | null; advance(): void }) {
   const {step, title, instruction, details, arrived, stale, remaining} = directions ?? {};
   return <>
     <p className="empty-note" id="directions-empty" hidden={!!directions}>Choose a destination first. The route updates from the last point you confirm.</p>
@@ -94,7 +134,7 @@ function Directions({directions, advance}) {
   </>;
 }
 
-export function RouteView({mounts, map, choices, directions, onChoose, onAdvance}) {
+export function RouteView({mounts, map, choices, directions, onChoose, onAdvance}: ViewProps) {
   return <>
     {createPortal(<RouteChoices choices={choices} onChoose={onChoose} />, mounts.choices)}
     {createPortal(<MarketMap {...map} />, mounts.map)}
