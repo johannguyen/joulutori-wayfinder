@@ -1,0 +1,66 @@
+"""Initialize shared PostgreSQL and import old Docker state once, if present."""
+import base64
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+
+
+def psql(sql):
+    subprocess.run(["psql", "-X", "-v", "ON_ERROR_STOP=1"], input=sql, text=True, check=True)
+
+
+def json_literal(value):
+    encoded = base64.b64encode(json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()).decode("ascii")
+    return f"convert_from(decode('{encoded}','base64'),'UTF8')::jsonb"
+
+
+def bounded(name, default, limit):
+    try:
+        return min(limit, max(0, int(os.environ.get(name, default))))
+    except ValueError:
+        raise SystemExit(f"{name} must be an integer")
+
+
+def legacy_state(root):
+    original = root / "trail.sqlite"
+    if original.is_file():
+        with tempfile.TemporaryDirectory() as work:
+            local = Path(work) / original.name
+            # The old Node service must be stopped before migration. Copy
+            # the WAL with the database to include its committed tail.
+            shutil.copyfile(original, local)
+            wal = root / "trail.sqlite-wal"
+            if wal.is_file():
+                shutil.copyfile(wal, Path(work) / wal.name)
+            fields = {"session": "sessions", "scans": "visited", "gifts": "gifts", "stall-visits": "stallVisits"}
+            state = {key: {} for key in fields.values()}
+            with sqlite3.connect(local) as db:
+                for kind, key, value in db.execute("SELECT kind, key, value FROM trail_data"):
+                    if kind == "meta" and key == "state":
+                        state["meta"] = json.loads(value)
+                    elif kind in fields:
+                        state[fields[kind]][key] = json.loads(value)
+            if "meta" in state:
+                return state
+    old_json = root / "trail.json"
+    if old_json.is_file():
+        old = json.loads(old_json.read_text())
+        gifts = old.get("gifts", {})
+        return {key: old.get(key, {}) for key in ("sessions", "visited", "gifts", "stallVisits")} | {
+            "meta": {"day": old.get("day"), "carry": old.get("carry", 0), "giftCount": old.get("giftCount",
+                sum(len(value) if isinstance(value, list) else int(bool(value)) for value in gifts.values()))}}
+    return None
+
+
+root = Path(__file__).parent
+schema = "\n".join((root / file).read_text() for file in ("01-schema.sql", "02-game.sql", "03-import.sql"))
+market = json_literal(json.loads(Path("/app/data/market.json").read_text()))
+cap = bounded("GIFT_DAILY_CAP", 10, 100)
+odds = bounded("GIFT_ODDS_PER_40000", 10, 40000)
+old = legacy_state(Path("/legacy"))
+import_sql = f"SELECT trail_import_legacy({json_literal(old)});" if old is not None else ""
+psql(f"BEGIN;\n{schema}\nSELECT trail_configure({market}, {cap}, {odds});\n{import_sql}\nCOMMIT;")

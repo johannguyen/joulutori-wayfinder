@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 const from='gate-kauppakatu',to='stall-50';
 function internal(script){
-  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','node','--input-type=module','-e',script],{encoding:'utf8'}));
+  const id=execFileSync('docker',['compose','ps','-q','camera'],{encoding:'utf8'}).trim();
+  assert.match(id,/^[a-f0-9]{12,64}$/,'Run Docker Compose first');
+  const networks=JSON.parse(execFileSync('docker',['inspect','--format','{{json .NetworkSettings.Networks}}',id],{encoding:'utf8'}));
+  const [network]=Object.keys(networks);
+  assert(network,'Expected a private Compose network');
+  return JSON.parse(execFileSync('docker',['run','--rm','--network',network,'node:24-bookworm-slim','node','--input-type=module','-e',script],{encoding:'utf8'}));
 }
 const r=internal(`
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

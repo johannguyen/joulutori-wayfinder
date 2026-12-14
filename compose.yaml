@@ -18,31 +18,68 @@ services:
     depends_on:
       mqtt:
         condition: service_healthy
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: wayfinder
+      POSTGRES_USER: wayfinder
+      POSTGRES_PASSWORD: "${TRAIL_DB_PASSWORD:-wayfinder-local-demo}"
+    volumes:
+      - trail-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "wayfinder", "-d", "wayfinder"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  db-setup:
+    build:
+      context: .
+      target: db-setup
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: wayfinder
+      PGDATABASE: wayfinder
+      PGPASSWORD: "${TRAIL_DB_PASSWORD:-wayfinder-local-demo}"
+      GIFT_DAILY_CAP: "${GIFT_DAILY_CAP:-10}"
+      GIFT_ODDS_PER_40000: "${GIFT_ODDS_PER_40000:-10}"
+    volumes:
+      - trail-state:/legacy:ro
   rust:
     build:
       context: .
       target: rust-runtime
+    environment:
+      TRAIL_DB_URL: "${TRAIL_DB_URL:-postgresql://wayfinder:${TRAIL_DB_PASSWORD:-wayfinder-local-demo}@db:5432/wayfinder}"
+      CAMERA_URL: "http://camera:7983"
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
   dotnet:
     build:
       context: .
       target: dotnet-runtime
-  trail:
-    build:
-      context: .
-      target: trail-runtime
     environment:
+      TRAIL_DB_URL: "${TRAIL_DB_URL:-postgresql://wayfinder:${TRAIL_DB_PASSWORD:-wayfinder-local-demo}@db:5432/wayfinder}"
       CAMERA_URL: "http://camera:7983"
-      GIFT_DAILY_CAP: "${GIFT_DAILY_CAP:-10}"
-      GIFT_ODDS_PER_40000: "${GIFT_ODDS_PER_40000:-10}"
-    volumes:
-      - trail-state:/state
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
   compare:
     build:
       context: .
       target: compare
+    depends_on:
+      rust:
+        condition: service_started
+      dotnet:
+        condition: service_started
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7990}:8080"
       - "${BIND_ADDRESS:-0.0.0.0}:${RUST_PORT:-7991}:7991"
       - "${BIND_ADDRESS:-0.0.0.0}:${DOTNET_PORT:-7992}:7992"
 volumes:
   trail-state:
+  trail-postgres:

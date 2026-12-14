@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Agent,request} from 'node:http';
-import {parseArgs} from 'node:util';
+import {isDeepStrictEqual,parseArgs} from 'node:util';
 import {performance} from 'node:perf_hooks';
 
 const gates=['gate-kauppakatu','gate-raatihuone','gate-north','gate-stage'];
@@ -44,7 +44,7 @@ function post(op,body,cookie){
     const req=request({
       host:'127.0.0.1',port:Number(url.port)||80,path:'/api/trail/'+op,method:'POST',agent,
       signal:AbortSignal.timeout(timeout),
-      headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload),...(cookie?{Cookie:cookie}:{})}
+      headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload),...(body.preferred?{'X-Trail-Backend':body.preferred}:{}),...(cookie?{Cookie:cookie}:{})}
     },res=>{
       let text='',size=0;
       res.setEncoding('utf8');
@@ -148,12 +148,12 @@ try {
   // browser's real cookie, including a rejected player's cookie when only one player got in.
   const isolation={ownResume:0,crossResumeDenied:0,crossLeaveDenied:0,cleanup:0,cleanupFailures:0};
   try {
-    await pool(admitted.length,Math.min(sockets,32),async i=>{
+    await pool(admitted.length,Math.min(sockets,16),async i=>{
       const a=admitted[i], cross=admitted[(i+1)%admitted.length]?.cookie;
       try{
         const own=await post('resume',{token:a.token},a.cookie);
         if(own.code===200&&own.json?.token===a.token&&own.json?.marker===a.gate&&
-          !hasPrivateMetadata(own.json)&&JSON.stringify(own.json.next)===JSON.stringify(a.data.next))isolation.ownResume++;
+          !hasPrivateMetadata(own.json)&&isDeepStrictEqual(own.json.next,a.data.next))isolation.ownResume++;
         else issue('own-resume-mismatch');
       }catch{issue('own-resume-transport-error');}
       try{

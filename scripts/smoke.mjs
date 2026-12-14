@@ -51,3 +51,30 @@ for(const base of endpoints) {
   assert.equal(bad.status,400);
 }
 console.log('Rust and .NET matched on '+routes.length+' routes, including all 4 gates x 55 stalls.');
+
+if(process.argv.length===2){
+  // The direct-engine health checks above do not exercise the automatic
+  // upstream groups. Check real start/leave before the throughput run.
+  const call=(op,body,engine,cookie)=>fetch('http://127.0.0.1:7990/api/trail/'+op,{
+    method:'POST',headers:{'Content-Type':'application/json','X-Trail-Backend':engine,...(cookie?{Cookie:cookie}:{})},
+    body:JSON.stringify(body),signal:AbortSignal.timeout(6000),
+  });
+  for(const [engine,gate] of [['rust','gate-kauppakatu'],['dotnet','gate-stage']]){
+    let ready=false;
+    for(let i=0;i<30;i++){
+      const started=await call('start',{start:gate},engine);
+      if(started.ok){
+        const trail=await started.json(), cookie=started.headers.get('set-cookie')?.split(';')[0];
+        assert(cookie,'A new trail must set its anonymous browser cookie');
+        const left=await call('leave',{token:trail.token},engine,cookie);
+        assert.equal(left.status,200,'Readiness trail cleanup');
+        if(trail.backend===engine){ready=true;break;}
+      }else{
+        assert.equal(started.status,503,'Unexpected automatic trail startup response');
+      }
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    assert(ready,'Automatic route gateway could not reach '+engine);
+  }
+  console.log('The automatic gateway can start and leave a trail through both engines.');
+}

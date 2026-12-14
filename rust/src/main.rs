@@ -4,13 +4,16 @@ use serde_json::{Value, json};
 use std::{cmp::Reverse, collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap}, env, fs, sync::Arc, time::{SystemTime, UNIX_EPOCH}};
 use tower_http::services::ServeDir;
 
+mod trail;
+
 #[derive(Deserialize)]
-struct Node { id: String }
+struct Node { id: String, kind: String, x: f64, y: f64 }
 #[derive(Deserialize)]
 struct Edge { id: String, a: String, b: String, meters: i64, lane: String, capacity: i64, area: String }
 #[derive(Deserialize)]
-struct Market { nodes: Vec<Node>, edges: Vec<Edge> }
-struct App { market: Market, raw: String }
+#[serde(rename_all = "camelCase")]
+struct Market { nodes: Vec<Node>, edges: Vec<Edge>, #[serde(default)] layout_version: u32 }
+struct App { market: Market, raw: String, trail: Option<trail::TrailService> }
 #[derive(Deserialize)]
 struct RouteQuery { from: String, to: String, scenario: Option<String> }
 #[derive(Deserialize)]
@@ -159,7 +162,9 @@ async fn main() {
         assert!(edges.insert(&e.id) && nodes.contains(&e.a) && nodes.contains(&e.b)
                 && CAMERA_AREAS.contains(&e.area.as_str()) && e.a != e.b && (1..=10_000).contains(&e.meters) && (1..=10_000).contains(&e.capacity));
     }
-    let app = Arc::new(App {market,raw});
+    let trail = trail::TrailService::from_env().expect("configure game");
+    if let Some(service) = &trail { service.spawn_sweep(); }
+    let app = Arc::new(App {market,raw,trail});
     let web = env::var("WEB_ROOT").unwrap_or_else(|_| "/app/web".into());
     let addr = env::var("LISTEN").unwrap_or_else(|_| "0.0.0.0:7991".into());
     let router = Router::new()
@@ -169,6 +174,7 @@ async fn main() {
         }))
         .route("/api/route", get(route))
         .route("/internal/route", post(route_with_camera).layer(DefaultBodyLimit::max(8192)))
+        .nest("/api/trail", trail::router())
         .fallback_service(ServeDir::new(web)).with_state(app);
     axum::serve(tokio::net::TcpListener::bind(addr).await.expect("bind"),router).await.expect("serve");
 }
@@ -215,4 +221,5 @@ mod tests {
         assert!(!valid_assigned(&market, Some(&BTreeMap::from([(edge.clone(), 2001)]))));
     }
 }
+
 
