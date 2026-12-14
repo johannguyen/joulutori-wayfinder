@@ -19,3 +19,30 @@ test('trail reader accepts only same-site stall/gate labels and rejects junction
   assert.equal(trailScanLink(base+'/?scan=front-24&start=gate-stage',base,'next'),null);
   assert.equal(trailScanLink('https://outside.test/?scan=front-24',base,'next'),null);
 });
+
+test('real and tabletop scans keep the full map without trusting QR query flags', async()=>{
+  const {trailScanLink}=await import('../src/checkpoint-link.js');
+  const base='http://phone.test:7990';
+  assert.equal(trailScanLink(base+'/game.html?scan=stall-24',base,'next'),'/game?scan=stall-24');
+  assert.equal(trailScanLink(base+'/?scan=gate-north',base,'start','map'),'/game?start=gate-north');
+  assert.equal(trailScanLink(base+'/?scan=stall-24',base,'next','demo'),'/game?scan=stall-24&demo=1');
+  assert.equal(trailScanLink(base+'/game.html?scan=stall-24&demo=1',base,'next'),'/game?scan=stall-24');
+  assert.equal(trailScanLink(base+'/game?scan=stall-24',base,'next'),'/game?scan=stall-24');
+  assert.equal(trailScanLink(base+'/game.html?scan=front-24',base,'next','map'),null);
+});
+
+test('printed labels still encode the original location URL, not a game page or a round',async()=>{
+  const {printedTrailURL}=await import('../src/checkpoint-link.js');
+  const origin='https://market.example';
+  assert.equal(printedTrailURL('stall-24',origin),origin+'/?scan=stall-24');
+  assert.equal(printedTrailURL('gate-stage',origin),origin+'/?scan=gate-stage');
+});
+
+test('the game extracts a location directly from printed links or location-only QR text',async()=>{
+  const {trailSignId}=await import('../src/checkpoint-link.js');
+  const same='https://market.example';
+  assert.equal(trailSignId(same+'/?scan=gate-north',same),'gate-north');
+  assert.equal(trailSignId('joulutori:stall-24',same),'stall-24');
+  assert.equal(trailSignId('joulutori:front-24',same),null);
+  assert.equal(trailSignId('https://outside.test/?scan=gate-north',same),null);
+});

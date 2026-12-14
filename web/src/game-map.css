@@ -1,0 +1,133 @@
+/* A parchment surface for the dedicated game, not a reskinned dashboard. */
+.trail-top nav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:flex-end}
+.trail-top nav>a{font-size:.87rem;font-weight:650}
+.print-button{margin-top:10px}
+.parchment-game{
+  min-height:100vh;min-height:100svh;color:#382619;color-scheme:light;
+  background-color:#d6ad70;
+  background-image:
+    radial-gradient(ellipse at 38% 30%,#f6e2ae 0%,transparent 65%),
+    radial-gradient(ellipse at 75% 68%,#eac58c 0%,transparent 62%),
+    repeating-linear-gradient(3deg,#6337180d 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at 50% 45%,transparent 50%,#65391c72);
+  font-family:Georgia,serif;
+}
+.parchment-game .trail-top{
+  position:relative;height:auto;min-height:72px;margin:0 auto;padding:10px clamp(15px,4vw,48px);
+  color:#3e2818;background:#d2a87776;border-color:#78512b6b;gap:12px;
+}
+.parchment-game .trail-top a{color:inherit}
+.parchment-game .trail-top span{color:#694229}
+.parchment-game main{position:relative;width:min(1440px,100%);padding:clamp(10px,2.4vw,30px) clamp(12px,4vw,52px) 0}
+.parchment-game .trail-grid{
+  grid-template-columns:minmax(0,1fr) minmax(245px,27%);align-items:stretch;
+  gap:clamp(10px,2vw,24px);min-height:calc(100svh - 160px);
+}
+.parchment-game .map-card-trail{
+  display:flex;flex-direction:column;grid-column:1;grid-row:1;position:relative;
+  border:3px double #765137;border-radius:4px;
+  background:#e9c88d77;box-shadow:inset 0 0 50px #79432630,0 6px 20px #59351924;
+}
+.parchment-game .map-card-trail::after{
+  position:absolute;inset:5px;border:1px solid #79543448;pointer-events:none;content:"";
+}
+.parchment-game .map-card-trail>div:first-child{padding:16px 21px;color:#422c1b;border-bottom:1px solid #79543448}
+.parchment-game .map-card-trail>div:first-child .kicker{font-size:clamp(.65rem,1.3vw,.93rem);letter-spacing:.18em}
+.parchment-game .map-card-trail small{color:#573925;text-align:right}
+.parchment-game .game-map{background:transparent;flex:1;min-height:min(48vh,400px);max-height:calc(100svh - 150px)}
+.parchment-game .sealed{
+  flex:1;background:repeating-radial-gradient(circle at center,transparent 0 36px,#85563727 37px 38px,transparent 39px 65px);
+  color:#402a19;min-height:min(62svh,520px);box-shadow:inset 0 0 60px #7f522a30;
+}
+.parchment-game .sealed span{color:#78442d}
+.parchment-game .sealed p{padding:8px;background:#f0d7a3df;font-style:italic}
+.parchment-game .trail-card{
+  align-self:start;border:1px solid #896544;border-radius:5px;
+  background:#f7e3b4e8;box-shadow:inset 0 0 20px #874d201c,0 3px 12px #59351924;
+}
+.parchment-game .trail-card p,.parchment-game .kicker,.parchment-game .trail-card .detail{color:#51331f}
+.parchment-game .notice,.parchment-game .gift{background:#f3dbad;color:#432a1a;border-color:#9c7245;overflow-wrap:anywhere}
+.parchment-game .gold-button{background:#5b2b21;color:#fff4d8;border-color:#442017}
+.parchment-game .quiet-button{background:#f7e3b4b8;color:#42281a;border-color:#896544}
+.parchment-game .text-link,.parchment-game footer{color:#542b21}
+.parchment-game select{background:#ffedc5;color:#42281a;border-color:#896544}
+.parchment-game :focus-visible{outline-color:#78282b}
+.parchment-game .shoeprint{animation:walk-step var(--walk-cycle) var(--step-delay) ease-out infinite backwards}
+@keyframes walk-step{0%{opacity:0}10%{opacity:1}55%{opacity:.72}90%,100%{opacity:.25}}
+@media(max-width:750px){
+  .parchment-game .trail-grid{grid-template-columns:1fr;min-height:0}
+  .parchment-game .map-card-trail{grid-row:1;min-height:0}
+  .parchment-game .game-map{min-height:0;height:clamp(215px,43svh,400px)}
+  .parchment-game .sealed{min-height:clamp(210px,41svh,360px)}
+  .parchment-game .trail-top{min-height:60px}
+  .parchment-game .trail-top nav,.trail-top nav{gap:4px 10px}
+  .trail-top nav>a{font-size:.78rem}
+}
+@media(max-width:380px){.trail-top nav>a{max-width:95px;line-height:1.15}}
+@media(prefers-reduced-motion:reduce){.parchment-game .shoeprint{animation:none;opacity:1}}
+@media print{.parchment-game{background:none;color:black}}
+
+/* In play the camera is the only primary action; the map stays in view behind it. */
+.parchment-game main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+.parchment-game .trail-grid{min-height:calc(100svh - 190px)}
+.parchment-game .game-map{max-height:calc(100svh - 190px)}
+.parchment-game .game-dock{
+  position:fixed;z-index:3;inset:auto 0 0;display:grid;place-items:center;pointer-events:none;
+  padding:12px 16px calc(17px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,#b58855b8);
+}
+.parchment-game .game-dock button{
+  margin:0;width:min(240px,74vw);min-height:52px;justify-content:center;pointer-events:auto;
+  border:3px double #f1d49b;border-radius:26px;
+  box-shadow:0 4px 14px #4c2b28a8;font-size:1.13rem;letter-spacing:.035em;
+}
+.game-scanner{
+  width:min(440px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto;
+  border:3px double #805438;border-radius:10px;padding:18px;background:#f6dfa9;color:#3a261c;
+}
+.game-scanner::backdrop{background:#21150ddb}
+.game-scanner header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.game-scanner h2{margin:0;font:700 1.65rem/1.1 Georgia,serif}
+.game-scanner header button{border:1px solid #956842;border-radius:50%;background:#ffebb9;min-width:42px;min-height:42px;color:inherit;font-size:1.5rem}
+.game-scanner video{width:100%;max-height:min(45vh,340px);object-fit:contain;background:#372826;margin-top:12px;border-radius:5px}
+.game-scanner input{max-width:100%;color:#39291b}
+@media(max-width:750px){
+  .parchment-game .trail-grid{min-height:0}
+  .parchment-game .game-map{max-height:none}
+}
+@media print{.parchment-game .game-dock,.game-scanner{display:none}}
+
+.tabletop-game .trail-grid{min-height:0}
+.tabletop-game .game-map{min-height:0;height:clamp(205px,43svh,410px)}
+/* Camera-only on the foreground: the parchment is not visible during a scan. */
+.game-scanner{
+  inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;
+  background:#16140f;color:#fff4db;padding:max(17px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));
+}
+.game-scanner::backdrop{background:#16140f}
+.game-scanner > *{max-width:660px;margin-inline:auto}
+.game-scanner video{display:block;width:100%;max-height:calc(100svh - 200px);margin:14px auto 0}
+.game-scanner video[hidden]{display:none}
+.game-scanner p{margin-block:14px 8px}
+.game-scanner input{display:block;width:100%;color:#fff4db}
+
+.parchment-game .game-map{flex:none;height:clamp(280px,64svh,700px)}
+.tabletop-game .trail-grid{grid-template-rows:auto 1fr}
+.tabletop-game .map-card-trail{grid-row:1 / span 2}
+.tabletop-game .game-map{height:clamp(205px,46svh,420px)}
+.tabletop-game .labels{grid-column:2;grid-row:2;margin:0;padding:16px}
+.tabletop-game .labels h2{font-size:1.55rem}
+.tabletop-game .labels p:not(.kicker){font-size:.88rem;margin:.5rem 0}
+@media(max-width:750px){
+  .parchment-game .game-map{height:clamp(215px,43svh,400px)}
+  .tabletop-game .map-card-trail{grid-row:1}
+  .tabletop-game .labels{grid-column:1;grid-row:auto}
+}
+
+.trail-instructions{
+  display:flex;align-items:baseline;gap:8px 18px;margin:0 0 12px;padding:10px 15px;
+  background:#f6e1b4c9;border-left:3px solid #865033;border-radius:4px;
+}
+.trail-instructions h2{flex:none;margin:0;font:700 1.1rem Georgia,serif}
+.trail-instructions p{margin:0;font-size:.9rem;line-height:1.45}
+@media(max-width:600px){.trail-instructions{display:block}.trail-instructions h2{margin-bottom:4px}}
