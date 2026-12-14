@@ -11,29 +11,17 @@ export function stopName(node){
   return name??'Unknown location';
 }
 
-export function pairedFootprints(points){
-  const segments=[];
-  let length=0;
+export function footprints(points){
+  const marks=[];
   for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
-    if(!distance)continue;
-    segments.push({a,dx,dy,distance,from:length});
-    length+=distance;
+    const a=points[i-1],b=points[i],angle=Math.atan2(b.y-a.y,b.x-a.x);
+    const len=Math.hypot(b.x-a.x,b.y-a.y);
+    if(!len)continue;
+    const n=Math.max(1,Math.floor(len/16));
+    for(let j=0;j<n;j++){
+      const t=(j+.5)/n, off=marks.length%2===0?3:-3;
+      marks.push({side:off>0?1:-1,x:a.x+(b.x-a.x)*t-Math.sin(angle)*off,y:a.y+(b.y-a.y)*t+Math.cos(angle)*off,angle:angle*180/Math.PI+90});
+    }
   }
-  if(!length)return [];
-  // Space across the entire polyline so short subdivisions don't bunch
-  // together. Every frame contains a left print and a right print only.
-  const count=2*Math.max(1,Math.ceil(length/24));
-  const spacing=length/count, pairs=[];
-  let i=0;
-  for(let n=0;n<count;n++){
-    const along=(n+.5)*spacing;
-    while(i<segments.length-1&&along>=segments[i].from+segments[i].distance)i++;
-    const {a,dx,dy,distance,from}=segments[i];
-    const t=(along-from)/distance, side=n%2===0?1:-1;
-    const off=side*Math.min(3,spacing*.24);
-    const mark={side,x:a.x+dx*t-dy/distance*off,y:a.y+dy*t+dx/distance*off,angle:Math.atan2(dy,dx)*180/Math.PI+90};
-    if(n%2===0)pairs.push([mark]);else pairs.at(-1).push(mark);
-  }
-  return pairs;
+  return marks;
 }

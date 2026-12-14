@@ -1,17 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pairedFootprints,stopName} from '../src/trail-map.js';
+import {footprints,stopName} from '../src/trail-map.js';
 
-test('route frames contain two alternating prints and follow turns',()=>{
-  const pairs=pairedFootprints([{x:0,y:0},{x:0,y:0},{x:30,y:0},{x:30,y:36}]);
-  assert(pairs.length>1);
-  assert(pairs.every(pair=>pair.length===2&&pair[0].side===1&&pair[1].side===-1));
-  assert.equal(pairs[0][0].angle,90);
-  assert.equal(pairs.at(-1)[1].angle,180);
-  assert(pairs[0].every(p=>Math.abs(p.y)<=3));
-  assert(pairs.at(-1).every(p=>Math.abs(p.x-30)<=3));
-  assert.deepEqual(pairedFootprints([{x:0,y:0},{x:0,y:0}]),[]);
-  assert.equal(pairedFootprints([{x:0,y:0},{x:3,y:0}])[0].length,2);
+test('the full trail alternates left/right prints and walks both sides of a turn',()=>{
+  const trail=footprints([{x:0,y:0},{x:0,y:0},{x:48,y:0},{x:48,y:48}]);
+  assert.equal(trail.length,6);
+  assert.deepEqual(trail.map(p=>p.side),[1,-1,1,-1,1,-1]);
+  assert(trail.slice(0,3).every(p=>p.angle===90&&Math.abs(p.y)<=3));
+  assert(trail.slice(3).every(p=>p.angle===180&&Math.abs(p.x-48)<=3));
+  assert.deepEqual(footprints([{x:0,y:0},{x:0,y:0}]),[]);
 });
 test('fallback demo store names and normalized gate labels',()=>{
   assert.equal(stopName({id:'stall-4',kind:'stall',name:'Stall 4'}),'Store 4');
