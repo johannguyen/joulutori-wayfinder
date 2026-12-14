@@ -64,10 +64,16 @@ try {
   await page.locator('input[type=file]').setInputFiles({name:'checkpoint.png',mimeType:'image/png',buffer:pic});
   const firstStep=await (await firstScan).json();
   assert.equal(firstStep.stamp.routeRefreshed,true);
+  if(process.argv.includes('--deterministic-gift')){
+    assert.equal(firstStep.stamp.won,true);
+    assert.equal(firstStep.complete,false);
+    await page.getByText('Congratulations, you won a gift!',{exact:true}).waitFor();
+  }
   if(process.argv.includes('--docker-camera'))assert(firstStep.cameraAt>firstView.cameraAt,'Expected a newer MQTT capture');
   await page.locator('[data-leg-index="1"]').waitFor();
   await page.goto(origin+'/?scan='+first);
   await page.getByText('Already stamped.').waitFor();
+  assert.equal(await page.getByText('Congratulations, you won a gift!',{exact:true}).count(),0);
 
   let arrived=false;
   for(let i=1;i<59;i++){

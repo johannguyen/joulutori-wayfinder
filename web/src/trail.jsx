@@ -30,6 +30,7 @@ const cleanURL=()=>history.replaceState(null,'',mapView?gameURL:'/');
 const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(mapView?{view:tabletop?'demo':'map'}:{})});
 const tabletopScan=id=>'/game?'+new URLSearchParams({demo:'1',scan:id});
 const completionTitle='Congratulations, you found the mystery stall!';
+const giftWin='Congratulations, you won a gift!';
 const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : node?.name??'Unknown location';
 async function gameCall(command,body) {
   const response=await fetch('/api/trail/'+command,body?{
@@ -144,7 +145,7 @@ function Game(){
     try{
       const updated=await gameCall('scan',{token:entry.token,checkpoint:sign,index:entry.index});
       try{sessionStorage.setItem(backendKey,updated.backend);}catch{}
-      announce(updated.stamp?.won?'A secret gift was found!':updated.complete?'Trail complete.':updated.stamp?.previousRoute?
+      announce(updated.stamp?.won&&!updated.replayed?giftWin:updated.complete?'Trail complete.':updated.stamp?.previousRoute?
         'Follow the last route.':'Checkpoint stamped. The quieter route was checked again.');
       return updated;
     }catch(error){
@@ -235,7 +236,7 @@ function Game(){
   const scanner=scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>;
   if(mapView){
     const active=journey&&!journey.complete;
-    const status=/^(Round started|Checkpoint stamped\. The quieter|Trail complete|A secret gift was found|New round)/.test(notice)?'':notice;
+    const status=/^(Round started|Checkpoint stamped\. The quieter|Trail complete|New round)/.test(notice)?'':notice;
     const heading=journey?.complete?completionTitle:active?labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
     const stamp=journey?`${journey.index} ${journey.index===1?'checkpoint':'checkpoints'} stamped`:'';
     function openDemo(){
@@ -258,8 +259,8 @@ function Game(){
           <TrailMap key={journey?journey.token+':'+journey.index:'idle'} state={journey} index={index}/>
         </section>
         <div className="game-dock">
-          {status&&<p className="game-status" role="status">{status}</p>}
-          {!!journey?.earned?.length&&<p className="game-gift" role="status">
+          {status&&<p className={'game-status'+(status===giftWin?' game-win':'')} role="status">{status}</p>}
+          {!!journey?.earned?.length&&<p className="game-gift">
             {journey.earned.map(gift=><span key={gift.code}>✦ {gift.name} · Demo code <strong>{gift.code}</strong></span>)}
           </p>}
           <button className="gold-button" type="button" disabled={busy}
