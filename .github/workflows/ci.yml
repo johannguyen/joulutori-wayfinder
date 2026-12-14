@@ -12,6 +12,7 @@ jobs:
       - run: GIFT_DAILY_CAP=1 GIFT_ODDS=100 docker compose up --build -d
       - run: node scripts/generate-market.mjs --check && node --test scripts/market-geometry.test.mjs
       - run: node scripts/smoke.mjs && node scripts/camera-smoke.mjs
+      - run: docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U wayfinder -d wayfinder < scripts/gift-stock-smoke.sql
       - run: node scripts/stress-sessions.mjs 40000
       - run: node scripts/stress-40k.mjs --disposable --url http://127.0.0.1:7990
       - run: npm --prefix scripts ci

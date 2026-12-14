@@ -10,11 +10,25 @@ export function decodeReceipt(text: string): string | null {
   return text.startsWith(prefix) && isReceiptId(id) ? id : null;
 }
 
-type GiftResult = { status: 'invalid' } | {
+interface GiftStock {
+  day: string;
+  remaining: number;
+  reserved: number;
+  redeemedToday: number;
+  redeemedEvent: number;
+}
+
+function isGiftStock(value: unknown): value is GiftStock {
+  return isRecord(value) && typeof value.day === 'string'
+    && [value.remaining, value.reserved, value.redeemedToday, value.redeemedEvent]
+      .every(n => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0);
+}
+
+type GiftResult = { stock: GiftStock } & ({ status: 'invalid' } | {
   status: 'ready' | 'redeemed' | 'already-redeemed';
   name: string;
   day: string;
-};
+});
 
 export async function inspectGift(receipt: string, staff: string, redeem: boolean): Promise<GiftResult> {
   const response = await fetch('/api/trail/gift-admin', {
@@ -27,11 +41,11 @@ export async function inspectGift(receipt: string, staff: string, redeem: boolea
   const result: unknown = await response.json();
   if (!response.ok) throw new HttpError(response.status, isRecord(result) && typeof result.error === 'string'
     ? result.error : 'Gift service is unavailable.');
-  if (isRecord(result)) {
-    if (result.status === 'invalid') return { status: 'invalid' };
+  if (isRecord(result) && isGiftStock(result.stock)) {
+    if (result.status === 'invalid') return { status: 'invalid', stock: result.stock };
     if ((result.status === 'ready' || result.status === 'redeemed' || result.status === 'already-redeemed')
         && typeof result.name === 'string' && typeof result.day === 'string') {
-      return { status: result.status, name: result.name, day: result.day };
+      return { status: result.status, name: result.name, day: result.day, stock: result.stock };
     }
   }
   throw new Error('Unrecognized gift response.');

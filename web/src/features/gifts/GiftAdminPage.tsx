@@ -66,6 +66,12 @@ function GiftAdmin() {
       onChange={event => {newScan();void scanner.current?.photo(event.target.files?.[0]);event.target.value='';}}/>
     {message && <p role="status">{message}</p>}
     {result && result.status !== 'invalid' && <p><strong>{result.name}</strong><br/>{result.day}</p>}
+    {result && <dl className="gift-stock" aria-label="Gift stock">
+      <div><dt>Gifts left</dt><dd data-gift-stock="remaining">{result.stock.remaining}</dd></div>
+      <div><dt>Reserved for winners</dt><dd data-gift-stock="reserved">{result.stock.reserved}</dd></div>
+      <div><dt>Handed out today</dt><dd data-gift-stock="today">{result.stock.redeemedToday}</dd></div>
+      <div><dt>Handed out this event</dt><dd data-gift-stock="event">{result.stock.redeemedEvent}</dd></div>
+    </dl>}
     {result?.status === 'ready' && <button className="gift-action" type="button" disabled={busy}
       onClick={() => void check(ticket, true)}>Redeem gift</button>}
   </main>;

@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS trail_config (
     gift_odds numeric NOT NULL CHECK (gift_odds BETWEEN 0 AND 40000)
 );
 
+ALTER TABLE trail_config ADD COLUMN IF NOT EXISTS staff_key_hash bytea;
+
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='trail_config'::regclass
