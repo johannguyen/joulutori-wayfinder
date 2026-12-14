@@ -1,247 +1,2980 @@
 {
+  "layoutVersion": 3,
+  "width": 1050,
+  "height": 668,
   "nodes": [
-    {"id":"nw","name":"Upper west junction","kind":"junction","x":155,"y":112},
-    {"id":"ne","name":"Upper east junction","kind":"junction","x":585,"y":112},
-    {"id":"w","name":"West cross-aisle","kind":"junction","x":155,"y":273},
-    {"id":"e","name":"East cross-aisle","kind":"junction","x":585,"y":273},
-    {"id":"sw","name":"Lower west junction","kind":"junction","x":155,"y":437},
-    {"id":"se","name":"Lower east junction","kind":"junction","x":585,"y":437},
-    {"id":"front-1","name":"Aisle by stall 1","kind":"junction","x":198,"y":112},
-    {"id":"stall-1","name":"Stall 1","kind":"stall","x":198,"y":83,"goods":"Gingerbread"},
-    {"id":"front-2","name":"Aisle by stall 2","kind":"junction","x":241,"y":112},
-    {"id":"stall-2","name":"Stall 2","kind":"stall","x":241,"y":83,"goods":"Wool socks"},
-    {"id":"front-3","name":"Aisle by stall 3","kind":"junction","x":284,"y":112},
-    {"id":"stall-3","name":"Stall 3","kind":"stall","x":284,"y":83,"goods":"Ceramic mugs"},
-    {"id":"front-4","name":"Aisle by stall 4","kind":"junction","x":327,"y":112},
-    {"id":"stall-4","name":"Stall 4","kind":"stall","x":327,"y":83,"goods":"Hot berry juice"},
-    {"id":"front-5","name":"Aisle by stall 5","kind":"junction","x":370,"y":112},
-    {"id":"stall-5","name":"Stall 5","kind":"stall","x":370,"y":83,"goods":"Wood ornaments"},
-    {"id":"front-6","name":"Aisle by stall 6","kind":"junction","x":413,"y":112},
-    {"id":"stall-6","name":"Stall 6","kind":"stall","x":413,"y":83,"goods":"Paper stars"},
-    {"id":"front-7","name":"Aisle by stall 7","kind":"junction","x":456,"y":112},
-    {"id":"stall-7","name":"Stall 7","kind":"stall","x":456,"y":83,"goods":"Roasted almonds"},
-    {"id":"front-8","name":"Aisle by stall 8","kind":"junction","x":499,"y":112},
-    {"id":"stall-8","name":"Stall 8","kind":"stall","x":499,"y":83,"goods":"Candles"},
-    {"id":"front-9","name":"Aisle by stall 9","kind":"junction","x":542,"y":112},
-    {"id":"stall-9","name":"Stall 9","kind":"stall","x":542,"y":83,"goods":"Cocoa"},
-    {"id":"front-10","name":"Aisle by stall 10","kind":"junction","x":155,"y":132},
-    {"id":"stall-10","name":"Stall 10","kind":"stall","x":123,"y":132,"goods":"Handmade soap"},
-    {"id":"front-11","name":"Aisle by stall 11","kind":"junction","x":155,"y":152},
-    {"id":"stall-11","name":"Stall 11","kind":"stall","x":123,"y":152,"goods":"Christmas cards"},
-    {"id":"front-12","name":"Aisle by stall 12","kind":"junction","x":155,"y":172},
-    {"id":"stall-12","name":"Stall 12","kind":"stall","x":123,"y":172,"goods":"Jam"},
-    {"id":"front-13","name":"Aisle by stall 13","kind":"junction","x":155,"y":193},
-    {"id":"stall-13","name":"Stall 13","kind":"stall","x":123,"y":193,"goods":"Crafts"},
-    {"id":"front-14","name":"Aisle by stall 14","kind":"junction","x":155,"y":213},
-    {"id":"stall-14","name":"Stall 14","kind":"stall","x":123,"y":213,"goods":"Spice blends"},
-    {"id":"front-15","name":"Aisle by stall 15","kind":"junction","x":155,"y":233},
-    {"id":"stall-15","name":"Stall 15","kind":"stall","x":123,"y":233,"goods":"Sweets"},
-    {"id":"front-16","name":"Aisle by stall 16","kind":"junction","x":155,"y":253},
-    {"id":"stall-16","name":"Stall 16","kind":"stall","x":123,"y":253,"goods":"Art prints"},
-    {"id":"front-17","name":"Aisle by stall 17","kind":"junction","x":155,"y":294},
-    {"id":"stall-17","name":"Stall 17","kind":"stall","x":123,"y":294,"goods":"Gingerbread"},
-    {"id":"front-18","name":"Aisle by stall 18","kind":"junction","x":155,"y":314},
-    {"id":"stall-18","name":"Stall 18","kind":"stall","x":123,"y":314,"goods":"Wool socks"},
-    {"id":"front-19","name":"Aisle by stall 19","kind":"junction","x":155,"y":335},
-    {"id":"stall-19","name":"Stall 19","kind":"stall","x":123,"y":335,"goods":"Ceramic mugs"},
-    {"id":"front-20","name":"Aisle by stall 20","kind":"junction","x":155,"y":355},
-    {"id":"stall-20","name":"Stall 20","kind":"stall","x":123,"y":355,"goods":"Hot berry juice"},
-    {"id":"front-21","name":"Aisle by stall 21","kind":"junction","x":155,"y":376},
-    {"id":"stall-21","name":"Stall 21","kind":"stall","x":123,"y":376,"goods":"Wood ornaments"},
-    {"id":"front-22","name":"Aisle by stall 22","kind":"junction","x":155,"y":396},
-    {"id":"stall-22","name":"Stall 22","kind":"stall","x":123,"y":396,"goods":"Paper stars"},
-    {"id":"front-23","name":"Aisle by stall 23","kind":"junction","x":155,"y":417},
-    {"id":"stall-23","name":"Stall 23","kind":"stall","x":123,"y":417,"goods":"Roasted almonds"},
-    {"id":"front-24","name":"Aisle by stall 24","kind":"junction","x":585,"y":132},
-    {"id":"stall-24","name":"Stall 24","kind":"stall","x":617,"y":132,"goods":"Candles"},
-    {"id":"front-25","name":"Aisle by stall 25","kind":"junction","x":585,"y":152},
-    {"id":"stall-25","name":"Stall 25","kind":"stall","x":617,"y":152,"goods":"Cocoa"},
-    {"id":"front-26","name":"Aisle by stall 26","kind":"junction","x":585,"y":172},
-    {"id":"stall-26","name":"Stall 26","kind":"stall","x":617,"y":172,"goods":"Handmade soap"},
-    {"id":"front-27","name":"Aisle by stall 27","kind":"junction","x":585,"y":193},
-    {"id":"stall-27","name":"Stall 27","kind":"stall","x":617,"y":193,"goods":"Christmas cards"},
-    {"id":"front-28","name":"Aisle by stall 28","kind":"junction","x":585,"y":213},
-    {"id":"stall-28","name":"Stall 28","kind":"stall","x":617,"y":213,"goods":"Jam"},
-    {"id":"front-29","name":"Aisle by stall 29","kind":"junction","x":585,"y":233},
-    {"id":"stall-29","name":"Stall 29","kind":"stall","x":617,"y":233,"goods":"Crafts"},
-    {"id":"front-30","name":"Aisle by stall 30","kind":"junction","x":585,"y":253},
-    {"id":"stall-30","name":"Stall 30","kind":"stall","x":617,"y":253,"goods":"Spice blends"},
-    {"id":"front-31","name":"Aisle by stall 31","kind":"junction","x":209,"y":273},
-    {"id":"stall-31","name":"Stall 31","kind":"stall","x":209,"y":244,"goods":"Sweets"},
-    {"id":"front-32","name":"Aisle by stall 32","kind":"junction","x":263,"y":273},
-    {"id":"stall-32","name":"Stall 32","kind":"stall","x":263,"y":244,"goods":"Art prints"},
-    {"id":"front-33","name":"Aisle by stall 33","kind":"junction","x":316,"y":273},
-    {"id":"stall-33","name":"Stall 33","kind":"stall","x":316,"y":244,"goods":"Gingerbread"},
-    {"id":"front-34","name":"Aisle by stall 34","kind":"junction","x":370,"y":273},
-    {"id":"stall-34","name":"Stall 34","kind":"stall","x":370,"y":244,"goods":"Wool socks"},
-    {"id":"front-35","name":"Aisle by stall 35","kind":"junction","x":424,"y":273},
-    {"id":"stall-35","name":"Stall 35","kind":"stall","x":424,"y":244,"goods":"Ceramic mugs"},
-    {"id":"front-36","name":"Aisle by stall 36","kind":"junction","x":478,"y":273},
-    {"id":"stall-36","name":"Stall 36","kind":"stall","x":478,"y":244,"goods":"Hot berry juice"},
-    {"id":"front-37","name":"Aisle by stall 37","kind":"junction","x":531,"y":273},
-    {"id":"stall-37","name":"Stall 37","kind":"stall","x":531,"y":244,"goods":"Wood ornaments"},
-    {"id":"front-38","name":"Aisle by stall 38","kind":"junction","x":585,"y":294},
-    {"id":"stall-38","name":"Stall 38","kind":"stall","x":617,"y":294,"goods":"Paper stars"},
-    {"id":"front-39","name":"Aisle by stall 39","kind":"junction","x":585,"y":314},
-    {"id":"stall-39","name":"Stall 39","kind":"stall","x":617,"y":314,"goods":"Roasted almonds"},
-    {"id":"front-40","name":"Aisle by stall 40","kind":"junction","x":585,"y":335},
-    {"id":"stall-40","name":"Stall 40","kind":"stall","x":617,"y":335,"goods":"Candles"},
-    {"id":"front-41","name":"Aisle by stall 41","kind":"junction","x":585,"y":355},
-    {"id":"stall-41","name":"Stall 41","kind":"stall","x":617,"y":355,"goods":"Cocoa"},
-    {"id":"front-42","name":"Aisle by stall 42","kind":"junction","x":585,"y":376},
-    {"id":"stall-42","name":"Stall 42","kind":"stall","x":617,"y":376,"goods":"Handmade soap"},
-    {"id":"front-43","name":"Aisle by stall 43","kind":"junction","x":585,"y":396},
-    {"id":"stall-43","name":"Stall 43","kind":"stall","x":617,"y":396,"goods":"Christmas cards"},
-    {"id":"front-44","name":"Aisle by stall 44","kind":"junction","x":585,"y":417},
-    {"id":"stall-44","name":"Stall 44","kind":"stall","x":617,"y":417,"goods":"Jam"},
-    {"id":"front-45","name":"Aisle by stall 45","kind":"junction","x":191,"y":437},
-    {"id":"stall-45","name":"Stall 45","kind":"stall","x":191,"y":466,"goods":"Crafts"},
-    {"id":"front-46","name":"Aisle by stall 46","kind":"junction","x":227,"y":437},
-    {"id":"stall-46","name":"Stall 46","kind":"stall","x":227,"y":466,"goods":"Spice blends"},
-    {"id":"front-47","name":"Aisle by stall 47","kind":"junction","x":263,"y":437},
-    {"id":"stall-47","name":"Stall 47","kind":"stall","x":263,"y":466,"goods":"Sweets"},
-    {"id":"front-48","name":"Aisle by stall 48","kind":"junction","x":298,"y":437},
-    {"id":"stall-48","name":"Stall 48","kind":"stall","x":298,"y":466,"goods":"Art prints"},
-    {"id":"front-49","name":"Aisle by stall 49","kind":"junction","x":334,"y":437},
-    {"id":"stall-49","name":"Stall 49","kind":"stall","x":334,"y":466,"goods":"Gingerbread"},
-    {"id":"front-50","name":"Aisle by stall 50","kind":"junction","x":370,"y":437},
-    {"id":"stall-50","name":"Stall 50","kind":"stall","x":370,"y":466,"goods":"Wool socks"},
-    {"id":"front-51","name":"Aisle by stall 51","kind":"junction","x":406,"y":437},
-    {"id":"stall-51","name":"Stall 51","kind":"stall","x":406,"y":466,"goods":"Ceramic mugs"},
-    {"id":"front-52","name":"Aisle by stall 52","kind":"junction","x":442,"y":437},
-    {"id":"stall-52","name":"Stall 52","kind":"stall","x":442,"y":466,"goods":"Hot berry juice"},
-    {"id":"front-53","name":"Aisle by stall 53","kind":"junction","x":478,"y":437},
-    {"id":"stall-53","name":"Stall 53","kind":"stall","x":478,"y":466,"goods":"Wood ornaments"},
-    {"id":"front-54","name":"Aisle by stall 54","kind":"junction","x":513,"y":437},
-    {"id":"stall-54","name":"Stall 54","kind":"stall","x":513,"y":466,"goods":"Paper stars"},
-    {"id":"front-55","name":"Aisle by stall 55","kind":"junction","x":549,"y":437},
-    {"id":"stall-55","name":"Stall 55","kind":"stall","x":549,"y":466,"goods":"Roasted almonds"},
-    {"id":"gate-kauppakatu","name":"Kauppakatu Gate","kind":"gate","x":80,"y":72},
-    {"id":"gate-raatihuone","name":"Raatihuone Gate","kind":"gate","x":62,"y":273},
-    {"id":"gate-north","name":"North Gate","kind":"gate","x":638,"y":61},
-    {"id":"gate-stage","name":"Stage Gate","kind":"gate","x":681,"y":484}
+    {
+      "id": "gate-kauppakatu",
+      "x": 173,
+      "y": 181,
+      "kind": "gate",
+      "name": "Kauppakatu gate"
+    },
+    {
+      "id": "gate-raatihuone",
+      "x": 171,
+      "y": 506,
+      "kind": "gate",
+      "name": "Raatihuone gate"
+    },
+    {
+      "id": "gate-north",
+      "x": 631,
+      "y": 252,
+      "kind": "gate",
+      "name": "North gate"
+    },
+    {
+      "id": "gate-stage",
+      "x": 938,
+      "y": 589,
+      "kind": "gate",
+      "name": "Stage gate"
+    },
+    {
+      "id": "front-1",
+      "x": 198,
+      "y": 190,
+      "kind": "junction",
+      "name": "Aisle by stall 1"
+    },
+    {
+      "id": "stall-1",
+      "x": 202,
+      "y": 185,
+      "kind": "stall",
+      "name": "Stall 1",
+      "goods": "Gingerbread"
+    },
+    {
+      "id": "front-2",
+      "x": 233,
+      "y": 207,
+      "kind": "junction",
+      "name": "Aisle by stall 2"
+    },
+    {
+      "id": "stall-2",
+      "x": 237,
+      "y": 201,
+      "kind": "stall",
+      "name": "Stall 2",
+      "goods": "Wool socks"
+    },
+    {
+      "id": "front-3",
+      "x": 276,
+      "y": 231,
+      "kind": "junction",
+      "name": "Aisle by stall 3"
+    },
+    {
+      "id": "stall-3",
+      "x": 278,
+      "y": 229,
+      "kind": "stall",
+      "name": "Stall 3",
+      "goods": "Ceramic mugs"
+    },
+    {
+      "id": "front-4",
+      "x": 333,
+      "y": 273,
+      "kind": "junction",
+      "name": "Aisle by stall 4"
+    },
+    {
+      "id": "stall-4",
+      "x": 339,
+      "y": 274,
+      "kind": "stall",
+      "name": "Stall 4",
+      "goods": "Hot berry juice"
+    },
+    {
+      "id": "front-5",
+      "x": 193,
+      "y": 188,
+      "kind": "junction",
+      "name": "Aisle by stall 5"
+    },
+    {
+      "id": "stall-5",
+      "x": 190,
+      "y": 198,
+      "kind": "stall",
+      "name": "Stall 5",
+      "goods": "Wood ornaments"
+    },
+    {
+      "id": "front-6",
+      "x": 224,
+      "y": 202,
+      "kind": "junction",
+      "name": "Aisle by stall 6"
+    },
+    {
+      "id": "stall-6",
+      "x": 220,
+      "y": 211,
+      "kind": "stall",
+      "name": "Stall 6",
+      "goods": "Paper stars"
+    },
+    {
+      "id": "front-7",
+      "x": 257,
+      "y": 222,
+      "kind": "junction",
+      "name": "Aisle by stall 7"
+    },
+    {
+      "id": "stall-7",
+      "x": 252,
+      "y": 235,
+      "kind": "stall",
+      "name": "Stall 7",
+      "goods": "Roasted almonds"
+    },
+    {
+      "id": "front-8",
+      "x": 298,
+      "y": 242,
+      "kind": "junction",
+      "name": "Aisle by stall 8"
+    },
+    {
+      "id": "stall-8",
+      "x": 291,
+      "y": 253,
+      "kind": "stall",
+      "name": "Stall 8",
+      "goods": "Candles"
+    },
+    {
+      "id": "front-9",
+      "x": 343,
+      "y": 326,
+      "kind": "junction",
+      "name": "Aisle by stall 9"
+    },
+    {
+      "id": "stall-9",
+      "x": 335,
+      "y": 326,
+      "kind": "stall",
+      "name": "Stall 9",
+      "goods": "Cocoa"
+    },
+    {
+      "id": "front-10",
+      "x": 246,
+      "y": 339,
+      "kind": "junction",
+      "name": "Aisle by stall 10"
+    },
+    {
+      "id": "stall-10",
+      "x": 252,
+      "y": 333,
+      "kind": "stall",
+      "name": "Stall 10",
+      "goods": "Handmade soap"
+    },
+    {
+      "id": "front-11",
+      "x": 211,
+      "y": 341,
+      "kind": "junction",
+      "name": "Aisle by stall 11"
+    },
+    {
+      "id": "stall-11",
+      "x": 212,
+      "y": 330,
+      "kind": "stall",
+      "name": "Stall 11",
+      "goods": "Christmas cards"
+    },
+    {
+      "id": "front-12",
+      "x": 184,
+      "y": 338,
+      "kind": "junction",
+      "name": "Aisle by stall 12"
+    },
+    {
+      "id": "stall-12",
+      "x": 177,
+      "y": 336,
+      "kind": "stall",
+      "name": "Stall 12",
+      "goods": "Jam"
+    },
+    {
+      "id": "front-13",
+      "x": 170,
+      "y": 401,
+      "kind": "junction",
+      "name": "Aisle by stall 13"
+    },
+    {
+      "id": "stall-13",
+      "x": 163,
+      "y": 403,
+      "kind": "stall",
+      "name": "Stall 13",
+      "goods": "Crafts"
+    },
+    {
+      "id": "front-14",
+      "x": 367,
+      "y": 363,
+      "kind": "junction",
+      "name": "Aisle by stall 14"
+    },
+    {
+      "id": "stall-14",
+      "x": 367,
+      "y": 372,
+      "kind": "stall",
+      "name": "Stall 14",
+      "goods": "Spice blends"
+    },
+    {
+      "id": "front-15",
+      "x": 300,
+      "y": 381,
+      "kind": "junction",
+      "name": "Aisle by stall 15"
+    },
+    {
+      "id": "stall-15",
+      "x": 308,
+      "y": 390,
+      "kind": "stall",
+      "name": "Stall 15",
+      "goods": "Sweets"
+    },
+    {
+      "id": "front-16",
+      "x": 272,
+      "y": 420,
+      "kind": "junction",
+      "name": "Aisle by stall 16"
+    },
+    {
+      "id": "stall-16",
+      "x": 277,
+      "y": 426,
+      "kind": "stall",
+      "name": "Stall 16",
+      "goods": "Art prints"
+    },
+    {
+      "id": "front-17",
+      "x": 254,
+      "y": 455,
+      "kind": "junction",
+      "name": "Aisle by stall 17"
+    },
+    {
+      "id": "stall-17",
+      "x": 263,
+      "y": 461,
+      "kind": "stall",
+      "name": "Stall 17",
+      "goods": "Gingerbread"
+    },
+    {
+      "id": "front-18",
+      "x": 248,
+      "y": 491,
+      "kind": "junction",
+      "name": "Aisle by stall 18"
+    },
+    {
+      "id": "stall-18",
+      "x": 256,
+      "y": 498,
+      "kind": "stall",
+      "name": "Stall 18",
+      "goods": "Wool socks"
+    },
+    {
+      "id": "front-19",
+      "x": 285,
+      "y": 559,
+      "kind": "junction",
+      "name": "Aisle by stall 19"
+    },
+    {
+      "id": "stall-19",
+      "x": 296,
+      "y": 558,
+      "kind": "stall",
+      "name": "Stall 19",
+      "goods": "Ceramic mugs"
+    },
+    {
+      "id": "front-20",
+      "x": 346,
+      "y": 565,
+      "kind": "junction",
+      "name": "Aisle by stall 20"
+    },
+    {
+      "id": "stall-20",
+      "x": 347,
+      "y": 562,
+      "kind": "stall",
+      "name": "Stall 20",
+      "goods": "Hot berry juice"
+    },
+    {
+      "id": "front-21",
+      "x": 395,
+      "y": 509,
+      "kind": "junction",
+      "name": "Aisle by stall 21"
+    },
+    {
+      "id": "stall-21",
+      "x": 390,
+      "y": 507,
+      "kind": "stall",
+      "name": "Stall 21",
+      "goods": "Wood ornaments"
+    },
+    {
+      "id": "front-22",
+      "x": 409,
+      "y": 468,
+      "kind": "junction",
+      "name": "Aisle by stall 22"
+    },
+    {
+      "id": "stall-22",
+      "x": 397,
+      "y": 468,
+      "kind": "stall",
+      "name": "Stall 22",
+      "goods": "Paper stars"
+    },
+    {
+      "id": "front-23",
+      "x": 407,
+      "y": 428,
+      "kind": "junction",
+      "name": "Aisle by stall 23"
+    },
+    {
+      "id": "stall-23",
+      "x": 396,
+      "y": 427,
+      "kind": "stall",
+      "name": "Stall 23",
+      "goods": "Roasted almonds"
+    },
+    {
+      "id": "front-24",
+      "x": 237,
+      "y": 503,
+      "kind": "junction",
+      "name": "Aisle by stall 24"
+    },
+    {
+      "id": "stall-24",
+      "x": 230,
+      "y": 503,
+      "kind": "stall",
+      "name": "Stall 24",
+      "goods": "Candles"
+    },
+    {
+      "id": "front-25",
+      "x": 245,
+      "y": 542,
+      "kind": "junction",
+      "name": "Aisle by stall 25"
+    },
+    {
+      "id": "stall-25",
+      "x": 237,
+      "y": 541,
+      "kind": "stall",
+      "name": "Stall 25",
+      "goods": "Cocoa"
+    },
+    {
+      "id": "front-26",
+      "x": 266,
+      "y": 561,
+      "kind": "junction",
+      "name": "Aisle by stall 26"
+    },
+    {
+      "id": "stall-26",
+      "x": 258,
+      "y": 570,
+      "kind": "stall",
+      "name": "Stall 26",
+      "goods": "Handmade soap"
+    },
+    {
+      "id": "front-27",
+      "x": 293,
+      "y": 575,
+      "kind": "junction",
+      "name": "Aisle by stall 27"
+    },
+    {
+      "id": "stall-27",
+      "x": 293,
+      "y": 586,
+      "kind": "stall",
+      "name": "Stall 27",
+      "goods": "Christmas cards"
+    },
+    {
+      "id": "front-28",
+      "x": 327,
+      "y": 578,
+      "kind": "junction",
+      "name": "Aisle by stall 28"
+    },
+    {
+      "id": "stall-28",
+      "x": 322,
+      "y": 588,
+      "kind": "stall",
+      "name": "Stall 28",
+      "goods": "Jam"
+    },
+    {
+      "id": "front-29",
+      "x": 374,
+      "y": 588,
+      "kind": "junction",
+      "name": "Aisle by stall 29"
+    },
+    {
+      "id": "stall-29",
+      "x": 374,
+      "y": 591,
+      "kind": "stall",
+      "name": "Stall 29",
+      "goods": "Crafts"
+    },
+    {
+      "id": "front-30",
+      "x": 380,
+      "y": 560,
+      "kind": "junction",
+      "name": "Aisle by stall 30"
+    },
+    {
+      "id": "stall-30",
+      "x": 387,
+      "y": 563,
+      "kind": "stall",
+      "name": "Stall 30",
+      "goods": "Spice blends"
+    },
+    {
+      "id": "front-31",
+      "x": 395,
+      "y": 528,
+      "kind": "junction",
+      "name": "Aisle by stall 31"
+    },
+    {
+      "id": "stall-31",
+      "x": 406,
+      "y": 530,
+      "kind": "stall",
+      "name": "Stall 31",
+      "goods": "Sweets"
+    },
+    {
+      "id": "front-32",
+      "x": 414,
+      "y": 488,
+      "kind": "junction",
+      "name": "Aisle by stall 32"
+    },
+    {
+      "id": "stall-32",
+      "x": 429,
+      "y": 490,
+      "kind": "stall",
+      "name": "Stall 32",
+      "goods": "Art prints"
+    },
+    {
+      "id": "front-33",
+      "x": 413,
+      "y": 440,
+      "kind": "junction",
+      "name": "Aisle by stall 33"
+    },
+    {
+      "id": "stall-33",
+      "x": 435,
+      "y": 440,
+      "kind": "stall",
+      "name": "Stall 33",
+      "goods": "Gingerbread"
+    },
+    {
+      "id": "front-34",
+      "x": 482,
+      "y": 360,
+      "kind": "junction",
+      "name": "Aisle by stall 34"
+    },
+    {
+      "id": "stall-34",
+      "x": 479,
+      "y": 377,
+      "kind": "stall",
+      "name": "Stall 34",
+      "goods": "Wool socks"
+    },
+    {
+      "id": "front-35",
+      "x": 509,
+      "y": 432,
+      "kind": "junction",
+      "name": "Aisle by stall 35"
+    },
+    {
+      "id": "stall-35",
+      "x": 507,
+      "y": 432,
+      "kind": "stall",
+      "name": "Stall 35",
+      "goods": "Ceramic mugs"
+    },
+    {
+      "id": "front-36",
+      "x": 527,
+      "y": 463,
+      "kind": "junction",
+      "name": "Aisle by stall 36"
+    },
+    {
+      "id": "stall-36",
+      "x": 523,
+      "y": 468,
+      "kind": "stall",
+      "name": "Stall 36",
+      "goods": "Hot berry juice"
+    },
+    {
+      "id": "front-37",
+      "x": 548,
+      "y": 477,
+      "kind": "junction",
+      "name": "Aisle by stall 37"
+    },
+    {
+      "id": "stall-37",
+      "x": 543,
+      "y": 488,
+      "kind": "stall",
+      "name": "Stall 37",
+      "goods": "Wood ornaments"
+    },
+    {
+      "id": "front-38",
+      "x": 574,
+      "y": 492,
+      "kind": "junction",
+      "name": "Aisle by stall 38"
+    },
+    {
+      "id": "stall-38",
+      "x": 568,
+      "y": 502,
+      "kind": "stall",
+      "name": "Stall 38",
+      "goods": "Paper stars"
+    },
+    {
+      "id": "front-39",
+      "x": 603,
+      "y": 500,
+      "kind": "junction",
+      "name": "Aisle by stall 39"
+    },
+    {
+      "id": "stall-39",
+      "x": 604,
+      "y": 518,
+      "kind": "stall",
+      "name": "Stall 39",
+      "goods": "Roasted almonds"
+    },
+    {
+      "id": "front-40",
+      "x": 663,
+      "y": 517,
+      "kind": "junction",
+      "name": "Aisle by stall 40"
+    },
+    {
+      "id": "stall-40",
+      "x": 653,
+      "y": 529,
+      "kind": "stall",
+      "name": "Stall 40",
+      "goods": "Candles"
+    },
+    {
+      "id": "front-41",
+      "x": 653,
+      "y": 505,
+      "kind": "junction",
+      "name": "Aisle by stall 41"
+    },
+    {
+      "id": "stall-41",
+      "x": 655,
+      "y": 501,
+      "kind": "stall",
+      "name": "Stall 41",
+      "goods": "Cocoa"
+    },
+    {
+      "id": "front-42",
+      "x": 620,
+      "y": 499,
+      "kind": "junction",
+      "name": "Aisle by stall 42"
+    },
+    {
+      "id": "stall-42",
+      "x": 620,
+      "y": 492,
+      "kind": "stall",
+      "name": "Stall 42",
+      "goods": "Handmade soap"
+    },
+    {
+      "id": "front-43",
+      "x": 584,
+      "y": 491,
+      "kind": "junction",
+      "name": "Aisle by stall 43"
+    },
+    {
+      "id": "stall-43",
+      "x": 583,
+      "y": 481,
+      "kind": "stall",
+      "name": "Stall 43",
+      "goods": "Christmas cards"
+    },
+    {
+      "id": "front-44",
+      "x": 529,
+      "y": 435,
+      "kind": "junction",
+      "name": "Aisle by stall 44"
+    },
+    {
+      "id": "stall-44",
+      "x": 540,
+      "y": 435,
+      "kind": "stall",
+      "name": "Stall 44",
+      "goods": "Jam"
+    },
+    {
+      "id": "front-45",
+      "x": 519,
+      "y": 402,
+      "kind": "junction",
+      "name": "Aisle by stall 45"
+    },
+    {
+      "id": "stall-45",
+      "x": 530,
+      "y": 401,
+      "kind": "stall",
+      "name": "Stall 45",
+      "goods": "Crafts"
+    },
+    {
+      "id": "front-46",
+      "x": 521,
+      "y": 364,
+      "kind": "junction",
+      "name": "Aisle by stall 46"
+    },
+    {
+      "id": "stall-46",
+      "x": 526,
+      "y": 365,
+      "kind": "stall",
+      "name": "Stall 46",
+      "goods": "Spice blends"
+    },
+    {
+      "id": "front-47",
+      "x": 560,
+      "y": 312,
+      "kind": "junction",
+      "name": "Aisle by stall 47"
+    },
+    {
+      "id": "stall-47",
+      "x": 561,
+      "y": 319,
+      "kind": "stall",
+      "name": "Stall 47",
+      "goods": "Sweets"
+    },
+    {
+      "id": "front-48",
+      "x": 608,
+      "y": 308,
+      "kind": "junction",
+      "name": "Aisle by stall 48"
+    },
+    {
+      "id": "stall-48",
+      "x": 608,
+      "y": 312,
+      "kind": "stall",
+      "name": "Stall 48",
+      "goods": "Art prints"
+    },
+    {
+      "id": "front-49",
+      "x": 655,
+      "y": 326,
+      "kind": "junction",
+      "name": "Aisle by stall 49"
+    },
+    {
+      "id": "stall-49",
+      "x": 653,
+      "y": 329,
+      "kind": "stall",
+      "name": "Stall 49",
+      "goods": "Gingerbread"
+    },
+    {
+      "id": "front-50",
+      "x": 687,
+      "y": 371,
+      "kind": "junction",
+      "name": "Aisle by stall 50"
+    },
+    {
+      "id": "stall-50",
+      "x": 678,
+      "y": 375,
+      "kind": "stall",
+      "name": "Stall 50",
+      "goods": "Wool socks"
+    },
+    {
+      "id": "front-51",
+      "x": 690,
+      "y": 413,
+      "kind": "junction",
+      "name": "Aisle by stall 51"
+    },
+    {
+      "id": "stall-51",
+      "x": 678,
+      "y": 413,
+      "kind": "stall",
+      "name": "Stall 51",
+      "goods": "Ceramic mugs"
+    },
+    {
+      "id": "front-52",
+      "x": 689,
+      "y": 456,
+      "kind": "junction",
+      "name": "Aisle by stall 52"
+    },
+    {
+      "id": "stall-52",
+      "x": 678,
+      "y": 456,
+      "kind": "stall",
+      "name": "Stall 52",
+      "goods": "Hot berry juice"
+    },
+    {
+      "id": "front-53",
+      "x": 545,
+      "y": 310,
+      "kind": "junction",
+      "name": "Aisle by stall 53"
+    },
+    {
+      "id": "stall-53",
+      "x": 539,
+      "y": 303,
+      "kind": "stall",
+      "name": "Stall 53",
+      "goods": "Wood ornaments"
+    },
+    {
+      "id": "front-54",
+      "x": 567,
+      "y": 295,
+      "kind": "junction",
+      "name": "Aisle by stall 54"
+    },
+    {
+      "id": "stall-54",
+      "x": 560,
+      "y": 286,
+      "kind": "stall",
+      "name": "Stall 54",
+      "goods": "Paper stars"
+    },
+    {
+      "id": "front-55",
+      "x": 590,
+      "y": 285,
+      "kind": "junction",
+      "name": "Aisle by stall 55"
+    },
+    {
+      "id": "stall-55",
+      "x": 588,
+      "y": 278,
+      "kind": "stall",
+      "name": "Stall 55",
+      "goods": "Roasted almonds"
+    },
+    {
+      "id": "aisle-001",
+      "x": 309,
+      "y": 253,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-002",
+      "x": 319,
+      "y": 264,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-003",
+      "x": 343,
+      "y": 281,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-004",
+      "x": 351,
+      "y": 294,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-005",
+      "x": 338,
+      "y": 355,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-006",
+      "x": 316,
+      "y": 366,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-007",
+      "x": 286,
+      "y": 369,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-008",
+      "x": 266,
+      "y": 351,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-009",
+      "x": 191,
+      "y": 340,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-010",
+      "x": 170,
+      "y": 367,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-011",
+      "x": 169,
+      "y": 434,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-012",
+      "x": 176,
+      "y": 457,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-013",
+      "x": 191,
+      "y": 481,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-014",
+      "x": 229,
+      "y": 485,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-015",
+      "x": 353,
+      "y": 580,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-016",
+      "x": 386,
+      "y": 587,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-017",
+      "x": 286,
+      "y": 399,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-018",
+      "x": 247,
+      "y": 475,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-019",
+      "x": 252,
+      "y": 522,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-020",
+      "x": 269,
+      "y": 543,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-021",
+      "x": 313,
+      "y": 569,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-022",
+      "x": 331,
+      "y": 570,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-023",
+      "x": 375,
+      "y": 548,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-024",
+      "x": 387,
+      "y": 546,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-025",
+      "x": 411,
+      "y": 402,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-026",
+      "x": 407,
+      "y": 378,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-027",
+      "x": 353,
+      "y": 567,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-028",
+      "x": 374,
+      "y": 579,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-029",
+      "x": 344,
+      "y": 361,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-030",
+      "x": 389,
+      "y": 368,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-031",
+      "x": 417,
+      "y": 354,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-032",
+      "x": 361,
+      "y": 349,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-033",
+      "x": 386,
+      "y": 346,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-034",
+      "x": 477,
+      "y": 358,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-035",
+      "x": 505,
+      "y": 368,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-036",
+      "x": 516,
+      "y": 378,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-037",
+      "x": 365,
+      "y": 297,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-038",
+      "x": 365,
+      "y": 323,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-039",
+      "x": 374,
+      "y": 337,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-040",
+      "x": 402,
+      "y": 344,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-041",
+      "x": 520,
+      "y": 354,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-042",
+      "x": 526,
+      "y": 334,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-043",
+      "x": 533,
+      "y": 322,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-044",
+      "x": 609,
+      "y": 286,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-045",
+      "x": 629,
+      "y": 301,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-046",
+      "x": 635,
+      "y": 307,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-047",
+      "x": 669,
+      "y": 334,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-048",
+      "x": 685,
+      "y": 345,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-049",
+      "x": 687,
+      "y": 480,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-050",
+      "x": 681,
+      "y": 514,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-051",
+      "x": 513,
+      "y": 389,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-052",
+      "x": 516,
+      "y": 412,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-053",
+      "x": 530,
+      "y": 452,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-054",
+      "x": 564,
+      "y": 484,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-055",
+      "x": 705,
+      "y": 515,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-056",
+      "x": 740,
+      "y": 507,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-057",
+      "x": 772,
+      "y": 501,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-058",
+      "x": 803,
+      "y": 493,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-059",
+      "x": 830,
+      "y": 491,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-060",
+      "x": 844,
+      "y": 503,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-061",
+      "x": 849,
+      "y": 519,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-062",
+      "x": 850,
+      "y": 543,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-063",
+      "x": 855,
+      "y": 562,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-064",
+      "x": 894,
+      "y": 566,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-065",
+      "x": 923,
+      "y": 566,
+      "kind": "junction",
+      "name": "Walking aisle"
+    },
+    {
+      "id": "aisle-066",
+      "x": 933,
+      "y": 571,
+      "kind": "junction",
+      "name": "Walking aisle"
+    }
   ],
   "edges": [
-    {"id":"e-001","a":"nw","b":"front-1","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-002","a":"front-1","b":"stall-1","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-003","a":"front-1","b":"front-2","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-004","a":"front-2","b":"stall-2","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-005","a":"front-2","b":"front-3","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-006","a":"front-3","b":"stall-3","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-007","a":"front-3","b":"front-4","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-008","a":"front-4","b":"stall-4","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-009","a":"front-4","b":"front-5","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-010","a":"front-5","b":"stall-5","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-011","a":"front-5","b":"front-6","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-012","a":"front-6","b":"stall-6","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-013","a":"front-6","b":"front-7","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-014","a":"front-7","b":"stall-7","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-015","a":"front-7","b":"front-8","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-016","a":"front-8","b":"stall-8","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-017","a":"front-8","b":"front-9","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-018","a":"front-9","b":"stall-9","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-019","a":"front-9","b":"ne","meters":14,"lane":"cross","capacity":18},
-    {"id":"e-020","a":"nw","b":"front-10","meters":6,"lane":"west","capacity":18},
-    {"id":"e-021","a":"front-10","b":"stall-10","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-022","a":"front-10","b":"front-11","meters":6,"lane":"west","capacity":18},
-    {"id":"e-023","a":"front-11","b":"stall-11","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-024","a":"front-11","b":"front-12","meters":6,"lane":"west","capacity":18},
-    {"id":"e-025","a":"front-12","b":"stall-12","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-026","a":"front-12","b":"front-13","meters":7,"lane":"west","capacity":18},
-    {"id":"e-027","a":"front-13","b":"stall-13","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-028","a":"front-13","b":"front-14","meters":6,"lane":"west","capacity":18},
-    {"id":"e-029","a":"front-14","b":"stall-14","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-030","a":"front-14","b":"front-15","meters":6,"lane":"west","capacity":18},
-    {"id":"e-031","a":"front-15","b":"stall-15","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-032","a":"front-15","b":"front-16","meters":6,"lane":"west","capacity":18},
-    {"id":"e-033","a":"front-16","b":"stall-16","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-034","a":"front-16","b":"w","meters":6,"lane":"west","capacity":18},
-    {"id":"e-035","a":"w","b":"front-17","meters":7,"lane":"west","capacity":18},
-    {"id":"e-036","a":"front-17","b":"stall-17","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-037","a":"front-17","b":"front-18","meters":6,"lane":"west","capacity":18},
-    {"id":"e-038","a":"front-18","b":"stall-18","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-039","a":"front-18","b":"front-19","meters":7,"lane":"west","capacity":18},
-    {"id":"e-040","a":"front-19","b":"stall-19","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-041","a":"front-19","b":"front-20","meters":6,"lane":"west","capacity":18},
-    {"id":"e-042","a":"front-20","b":"stall-20","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-043","a":"front-20","b":"front-21","meters":7,"lane":"west","capacity":18},
-    {"id":"e-044","a":"front-21","b":"stall-21","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-045","a":"front-21","b":"front-22","meters":6,"lane":"west","capacity":18},
-    {"id":"e-046","a":"front-22","b":"stall-22","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-047","a":"front-22","b":"front-23","meters":7,"lane":"west","capacity":18},
-    {"id":"e-048","a":"front-23","b":"stall-23","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-049","a":"front-23","b":"sw","meters":6,"lane":"west","capacity":18},
-    {"id":"e-050","a":"ne","b":"front-24","meters":6,"lane":"east","capacity":18},
-    {"id":"e-051","a":"front-24","b":"stall-24","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-052","a":"front-24","b":"front-25","meters":6,"lane":"east","capacity":18},
-    {"id":"e-053","a":"front-25","b":"stall-25","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-054","a":"front-25","b":"front-26","meters":6,"lane":"east","capacity":18},
-    {"id":"e-055","a":"front-26","b":"stall-26","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-056","a":"front-26","b":"front-27","meters":7,"lane":"east","capacity":18},
-    {"id":"e-057","a":"front-27","b":"stall-27","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-058","a":"front-27","b":"front-28","meters":6,"lane":"east","capacity":18},
-    {"id":"e-059","a":"front-28","b":"stall-28","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-060","a":"front-28","b":"front-29","meters":6,"lane":"east","capacity":18},
-    {"id":"e-061","a":"front-29","b":"stall-29","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-062","a":"front-29","b":"front-30","meters":6,"lane":"east","capacity":18},
-    {"id":"e-063","a":"front-30","b":"stall-30","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-064","a":"front-30","b":"e","meters":6,"lane":"east","capacity":18},
-    {"id":"e-065","a":"w","b":"front-31","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-066","a":"front-31","b":"stall-31","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-067","a":"front-31","b":"front-32","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-068","a":"front-32","b":"stall-32","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-069","a":"front-32","b":"front-33","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-070","a":"front-33","b":"stall-33","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-071","a":"front-33","b":"front-34","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-072","a":"front-34","b":"stall-34","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-073","a":"front-34","b":"front-35","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-074","a":"front-35","b":"stall-35","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-075","a":"front-35","b":"front-36","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-076","a":"front-36","b":"stall-36","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-077","a":"front-36","b":"front-37","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-078","a":"front-37","b":"stall-37","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-079","a":"front-37","b":"e","meters":17,"lane":"cross","capacity":18},
-    {"id":"e-080","a":"e","b":"front-38","meters":7,"lane":"east","capacity":18},
-    {"id":"e-081","a":"front-38","b":"stall-38","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-082","a":"front-38","b":"front-39","meters":6,"lane":"east","capacity":18},
-    {"id":"e-083","a":"front-39","b":"stall-39","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-084","a":"front-39","b":"front-40","meters":7,"lane":"east","capacity":18},
-    {"id":"e-085","a":"front-40","b":"stall-40","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-086","a":"front-40","b":"front-41","meters":6,"lane":"east","capacity":18},
-    {"id":"e-087","a":"front-41","b":"stall-41","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-088","a":"front-41","b":"front-42","meters":7,"lane":"east","capacity":18},
-    {"id":"e-089","a":"front-42","b":"stall-42","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-090","a":"front-42","b":"front-43","meters":6,"lane":"east","capacity":18},
-    {"id":"e-091","a":"front-43","b":"stall-43","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-092","a":"front-43","b":"front-44","meters":7,"lane":"east","capacity":18},
-    {"id":"e-093","a":"front-44","b":"stall-44","meters":10,"lane":"frontage","capacity":15},
-    {"id":"e-094","a":"front-44","b":"se","meters":6,"lane":"east","capacity":18},
-    {"id":"e-095","a":"sw","b":"front-45","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-096","a":"front-45","b":"stall-45","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-097","a":"front-45","b":"front-46","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-098","a":"front-46","b":"stall-46","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-099","a":"front-46","b":"front-47","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-100","a":"front-47","b":"stall-47","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-101","a":"front-47","b":"front-48","meters":11,"lane":"cross","capacity":18},
-    {"id":"e-102","a":"front-48","b":"stall-48","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-103","a":"front-48","b":"front-49","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-104","a":"front-49","b":"stall-49","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-105","a":"front-49","b":"front-50","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-106","a":"front-50","b":"stall-50","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-107","a":"front-50","b":"front-51","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-108","a":"front-51","b":"stall-51","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-109","a":"front-51","b":"front-52","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-110","a":"front-52","b":"stall-52","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-111","a":"front-52","b":"front-53","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-112","a":"front-53","b":"stall-53","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-113","a":"front-53","b":"front-54","meters":11,"lane":"cross","capacity":18},
-    {"id":"e-114","a":"front-54","b":"stall-54","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-115","a":"front-54","b":"front-55","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-116","a":"front-55","b":"stall-55","meters":9,"lane":"frontage","capacity":15},
-    {"id":"e-117","a":"front-55","b":"se","meters":12,"lane":"cross","capacity":18},
-    {"id":"e-118","a":"nw","b":"gate-kauppakatu","meters":27,"lane":"entrance","capacity":24},
-    {"id":"e-119","a":"w","b":"gate-raatihuone","meters":30,"lane":"entrance","capacity":24},
-    {"id":"e-120","a":"ne","b":"gate-north","meters":24,"lane":"entrance","capacity":24},
-    {"id":"e-121","a":"se","b":"gate-stage","meters":34,"lane":"entrance","capacity":24}
+    {
+      "id": "e-001",
+      "a": "gate-kauppakatu",
+      "b": "front-5",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-002",
+      "a": "front-5",
+      "b": "front-1",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-003",
+      "a": "front-1",
+      "b": "front-6",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 7
+    },
+    {
+      "id": "e-004",
+      "a": "front-6",
+      "b": "front-2",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-005",
+      "a": "front-2",
+      "b": "front-7",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 7
+    },
+    {
+      "id": "e-006",
+      "a": "front-7",
+      "b": "front-3",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-007",
+      "a": "front-3",
+      "b": "front-8",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 6
+    },
+    {
+      "id": "e-008",
+      "a": "front-8",
+      "b": "aisle-001",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-009",
+      "a": "aisle-001",
+      "b": "aisle-002",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-010",
+      "a": "aisle-002",
+      "b": "front-4",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-011",
+      "a": "front-4",
+      "b": "aisle-003",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-012",
+      "a": "aisle-003",
+      "b": "aisle-004",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-013",
+      "a": "aisle-004",
+      "b": "front-9",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 8
+    },
+    {
+      "id": "e-014",
+      "a": "front-9",
+      "b": "aisle-005",
+      "area": "northwest",
+      "lane": "west",
+      "capacity": 38,
+      "meters": 7
+    },
+    {
+      "id": "e-015",
+      "a": "aisle-005",
+      "b": "aisle-006",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-016",
+      "a": "aisle-006",
+      "b": "aisle-007",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-017",
+      "a": "aisle-007",
+      "b": "aisle-008",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-018",
+      "a": "aisle-008",
+      "b": "front-10",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-019",
+      "a": "front-10",
+      "b": "front-11",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-020",
+      "a": "front-11",
+      "b": "aisle-009",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-021",
+      "a": "aisle-009",
+      "b": "front-12",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-022",
+      "a": "front-12",
+      "b": "aisle-010",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-023",
+      "a": "aisle-010",
+      "b": "front-13",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-024",
+      "a": "front-13",
+      "b": "aisle-011",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-025",
+      "a": "aisle-011",
+      "b": "aisle-012",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-026",
+      "a": "aisle-012",
+      "b": "aisle-013",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-027",
+      "a": "aisle-013",
+      "b": "gate-raatihuone",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-028",
+      "a": "aisle-013",
+      "b": "aisle-014",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 9
+    },
+    {
+      "id": "e-029",
+      "a": "aisle-014",
+      "b": "front-24",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-030",
+      "a": "front-24",
+      "b": "front-25",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 10
+    },
+    {
+      "id": "e-031",
+      "a": "front-25",
+      "b": "front-26",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-032",
+      "a": "front-26",
+      "b": "front-27",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-033",
+      "a": "front-27",
+      "b": "front-28",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-034",
+      "a": "front-28",
+      "b": "aisle-015",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-035",
+      "a": "aisle-015",
+      "b": "front-29",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-036",
+      "a": "front-29",
+      "b": "aisle-016",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-037",
+      "a": "aisle-006",
+      "b": "front-15",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-038",
+      "a": "front-15",
+      "b": "aisle-017",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-039",
+      "a": "aisle-017",
+      "b": "front-16",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-040",
+      "a": "front-16",
+      "b": "front-17",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 9
+    },
+    {
+      "id": "e-041",
+      "a": "front-17",
+      "b": "aisle-018",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-042",
+      "a": "aisle-018",
+      "b": "front-18",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-043",
+      "a": "front-18",
+      "b": "aisle-019",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-044",
+      "a": "aisle-019",
+      "b": "aisle-020",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-045",
+      "a": "aisle-020",
+      "b": "front-19",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 5
+    },
+    {
+      "id": "e-046",
+      "a": "front-19",
+      "b": "aisle-021",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-047",
+      "a": "aisle-021",
+      "b": "aisle-022",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-048",
+      "a": "aisle-022",
+      "b": "front-20",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-049",
+      "a": "front-20",
+      "b": "aisle-023",
+      "area": "fountain",
+      "lane": "west",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-050",
+      "a": "aisle-023",
+      "b": "front-30",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-051",
+      "a": "front-30",
+      "b": "aisle-024",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 4
+    },
+    {
+      "id": "e-052",
+      "a": "aisle-024",
+      "b": "front-31",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-053",
+      "a": "front-31",
+      "b": "front-21",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-054",
+      "a": "front-21",
+      "b": "front-32",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 7
+    },
+    {
+      "id": "e-055",
+      "a": "front-32",
+      "b": "front-22",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-056",
+      "a": "front-22",
+      "b": "front-33",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 7
+    },
+    {
+      "id": "e-057",
+      "a": "front-33",
+      "b": "front-23",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-058",
+      "a": "front-23",
+      "b": "aisle-025",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 6
+    },
+    {
+      "id": "e-059",
+      "a": "aisle-025",
+      "b": "aisle-026",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 6
+    },
+    {
+      "id": "e-060",
+      "a": "aisle-023",
+      "b": "aisle-027",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 7
+    },
+    {
+      "id": "e-061",
+      "a": "aisle-027",
+      "b": "aisle-028",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 6
+    },
+    {
+      "id": "e-062",
+      "a": "aisle-028",
+      "b": "aisle-016",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-063",
+      "a": "aisle-006",
+      "b": "aisle-029",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 7
+    },
+    {
+      "id": "e-064",
+      "a": "aisle-029",
+      "b": "front-14",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 6
+    },
+    {
+      "id": "e-065",
+      "a": "front-14",
+      "b": "aisle-030",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-066",
+      "a": "aisle-030",
+      "b": "aisle-026",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-067",
+      "a": "aisle-026",
+      "b": "aisle-031",
+      "area": "south-aisle",
+      "lane": "cross",
+      "capacity": 40,
+      "meters": 6
+    },
+    {
+      "id": "e-068",
+      "a": "aisle-005",
+      "b": "aisle-032",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-069",
+      "a": "aisle-032",
+      "b": "aisle-033",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-070",
+      "a": "aisle-033",
+      "b": "aisle-031",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 8
+    },
+    {
+      "id": "e-071",
+      "a": "aisle-031",
+      "b": "aisle-034",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 14
+    },
+    {
+      "id": "e-072",
+      "a": "aisle-034",
+      "b": "front-34",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 1
+    },
+    {
+      "id": "e-073",
+      "a": "front-34",
+      "b": "aisle-035",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-074",
+      "a": "aisle-035",
+      "b": "aisle-036",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-075",
+      "a": "aisle-004",
+      "b": "aisle-037",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-076",
+      "a": "aisle-037",
+      "b": "aisle-038",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 6
+    },
+    {
+      "id": "e-077",
+      "a": "aisle-038",
+      "b": "aisle-039",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-078",
+      "a": "aisle-039",
+      "b": "aisle-040",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 7
+    },
+    {
+      "id": "e-079",
+      "a": "aisle-040",
+      "b": "aisle-031",
+      "area": "info",
+      "lane": "cross",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-080",
+      "a": "aisle-036",
+      "b": "front-46",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-081",
+      "a": "front-46",
+      "b": "aisle-041",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-082",
+      "a": "aisle-041",
+      "b": "aisle-042",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-083",
+      "a": "aisle-042",
+      "b": "aisle-043",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-084",
+      "a": "aisle-043",
+      "b": "front-53",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-085",
+      "a": "front-53",
+      "b": "front-47",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-086",
+      "a": "front-47",
+      "b": "front-54",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-087",
+      "a": "front-54",
+      "b": "front-55",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 6
+    },
+    {
+      "id": "e-088",
+      "a": "front-55",
+      "b": "aisle-044",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-089",
+      "a": "aisle-044",
+      "b": "aisle-045",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 6
+    },
+    {
+      "id": "e-090",
+      "a": "aisle-045",
+      "b": "gate-north",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 12
+    },
+    {
+      "id": "e-091",
+      "a": "aisle-045",
+      "b": "front-48",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-092",
+      "a": "front-48",
+      "b": "aisle-046",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 6
+    },
+    {
+      "id": "e-093",
+      "a": "aisle-046",
+      "b": "front-49",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 7
+    },
+    {
+      "id": "e-094",
+      "a": "front-49",
+      "b": "aisle-047",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 4
+    },
+    {
+      "id": "e-095",
+      "a": "aisle-047",
+      "b": "aisle-048",
+      "area": "north-market",
+      "lane": "east",
+      "capacity": 38,
+      "meters": 5
+    },
+    {
+      "id": "e-096",
+      "a": "aisle-048",
+      "b": "front-50",
+      "area": "northeast",
+      "lane": "east",
+      "capacity": 55,
+      "meters": 6
+    },
+    {
+      "id": "e-097",
+      "a": "front-50",
+      "b": "front-51",
+      "area": "northeast",
+      "lane": "east",
+      "capacity": 55,
+      "meters": 10
+    },
+    {
+      "id": "e-098",
+      "a": "front-51",
+      "b": "front-52",
+      "area": "northeast",
+      "lane": "east",
+      "capacity": 55,
+      "meters": 10
+    },
+    {
+      "id": "e-099",
+      "a": "front-52",
+      "b": "aisle-049",
+      "area": "northeast",
+      "lane": "east",
+      "capacity": 55,
+      "meters": 6
+    },
+    {
+      "id": "e-100",
+      "a": "aisle-049",
+      "b": "aisle-050",
+      "area": "northeast",
+      "lane": "east",
+      "capacity": 55,
+      "meters": 8
+    },
+    {
+      "id": "e-101",
+      "a": "aisle-036",
+      "b": "aisle-051",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-102",
+      "a": "aisle-051",
+      "b": "front-45",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-103",
+      "a": "front-45",
+      "b": "aisle-052",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-104",
+      "a": "aisle-052",
+      "b": "front-35",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 5
+    },
+    {
+      "id": "e-105",
+      "a": "front-35",
+      "b": "front-44",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 5
+    },
+    {
+      "id": "e-106",
+      "a": "front-44",
+      "b": "aisle-053",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-107",
+      "a": "aisle-053",
+      "b": "front-36",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-108",
+      "a": "front-36",
+      "b": "front-37",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 6
+    },
+    {
+      "id": "e-109",
+      "a": "front-37",
+      "b": "aisle-054",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-110",
+      "a": "aisle-054",
+      "b": "front-38",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-111",
+      "a": "front-38",
+      "b": "front-43",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 2
+    },
+    {
+      "id": "e-112",
+      "a": "front-43",
+      "b": "front-39",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 5
+    },
+    {
+      "id": "e-113",
+      "a": "front-39",
+      "b": "front-42",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-114",
+      "a": "front-42",
+      "b": "front-41",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 8
+    },
+    {
+      "id": "e-115",
+      "a": "front-41",
+      "b": "front-40",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-116",
+      "a": "front-40",
+      "b": "aisle-050",
+      "area": "market-ring",
+      "lane": "east",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-117",
+      "a": "aisle-050",
+      "b": "aisle-055",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 6
+    },
+    {
+      "id": "e-118",
+      "a": "aisle-055",
+      "b": "aisle-056",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 9
+    },
+    {
+      "id": "e-119",
+      "a": "aisle-056",
+      "b": "aisle-057",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 8
+    },
+    {
+      "id": "e-120",
+      "a": "aisle-057",
+      "b": "aisle-058",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 8
+    },
+    {
+      "id": "e-121",
+      "a": "aisle-058",
+      "b": "aisle-059",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 6
+    },
+    {
+      "id": "e-122",
+      "a": "aisle-059",
+      "b": "aisle-060",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 4
+    },
+    {
+      "id": "e-123",
+      "a": "aisle-060",
+      "b": "aisle-061",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 4
+    },
+    {
+      "id": "e-124",
+      "a": "aisle-061",
+      "b": "aisle-062",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 6
+    },
+    {
+      "id": "e-125",
+      "a": "aisle-062",
+      "b": "aisle-063",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 5
+    },
+    {
+      "id": "e-126",
+      "a": "aisle-063",
+      "b": "aisle-064",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 9
+    },
+    {
+      "id": "e-127",
+      "a": "aisle-064",
+      "b": "aisle-065",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 7
+    },
+    {
+      "id": "e-128",
+      "a": "aisle-065",
+      "b": "aisle-066",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 3
+    },
+    {
+      "id": "e-129",
+      "a": "aisle-066",
+      "b": "gate-stage",
+      "area": "stage",
+      "lane": "east",
+      "capacity": 70,
+      "meters": 4
+    },
+    {
+      "id": "e-130",
+      "a": "front-5",
+      "b": "stall-5",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-131",
+      "a": "front-1",
+      "b": "stall-1",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-132",
+      "a": "front-6",
+      "b": "stall-6",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-133",
+      "a": "front-2",
+      "b": "stall-2",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-134",
+      "a": "front-7",
+      "b": "stall-7",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-135",
+      "a": "front-3",
+      "b": "stall-3",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-136",
+      "a": "front-8",
+      "b": "stall-8",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-137",
+      "a": "front-4",
+      "b": "stall-4",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-138",
+      "a": "front-9",
+      "b": "stall-9",
+      "area": "northwest",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-139",
+      "a": "front-10",
+      "b": "stall-10",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-140",
+      "a": "front-11",
+      "b": "stall-11",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-141",
+      "a": "front-12",
+      "b": "stall-12",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-142",
+      "a": "front-13",
+      "b": "stall-13",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-143",
+      "a": "front-24",
+      "b": "stall-24",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-144",
+      "a": "front-25",
+      "b": "stall-25",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-145",
+      "a": "front-26",
+      "b": "stall-26",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-146",
+      "a": "front-27",
+      "b": "stall-27",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-147",
+      "a": "front-28",
+      "b": "stall-28",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-148",
+      "a": "front-29",
+      "b": "stall-29",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 1
+    },
+    {
+      "id": "e-149",
+      "a": "front-15",
+      "b": "stall-15",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-150",
+      "a": "front-16",
+      "b": "stall-16",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 2
+    },
+    {
+      "id": "e-151",
+      "a": "front-17",
+      "b": "stall-17",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-152",
+      "a": "front-18",
+      "b": "stall-18",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-153",
+      "a": "front-19",
+      "b": "stall-19",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 3
+    },
+    {
+      "id": "e-154",
+      "a": "front-20",
+      "b": "stall-20",
+      "area": "fountain",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 1
+    },
+    {
+      "id": "e-155",
+      "a": "front-30",
+      "b": "stall-30",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 2
+    },
+    {
+      "id": "e-156",
+      "a": "front-31",
+      "b": "stall-31",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-157",
+      "a": "front-21",
+      "b": "stall-21",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 1
+    },
+    {
+      "id": "e-158",
+      "a": "front-32",
+      "b": "stall-32",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 4
+    },
+    {
+      "id": "e-159",
+      "a": "front-22",
+      "b": "stall-22",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-160",
+      "a": "front-33",
+      "b": "stall-33",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 5
+    },
+    {
+      "id": "e-161",
+      "a": "front-23",
+      "b": "stall-23",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 3
+    },
+    {
+      "id": "e-162",
+      "a": "front-14",
+      "b": "stall-14",
+      "area": "south-aisle",
+      "lane": "frontage",
+      "capacity": 40,
+      "meters": 2
+    },
+    {
+      "id": "e-163",
+      "a": "front-34",
+      "b": "stall-34",
+      "area": "info",
+      "lane": "frontage",
+      "capacity": 42,
+      "meters": 4
+    },
+    {
+      "id": "e-164",
+      "a": "front-46",
+      "b": "stall-46",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-165",
+      "a": "front-53",
+      "b": "stall-53",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-166",
+      "a": "front-47",
+      "b": "stall-47",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-167",
+      "a": "front-54",
+      "b": "stall-54",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 3
+    },
+    {
+      "id": "e-168",
+      "a": "front-55",
+      "b": "stall-55",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 2
+    },
+    {
+      "id": "e-169",
+      "a": "front-48",
+      "b": "stall-48",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-170",
+      "a": "front-49",
+      "b": "stall-49",
+      "area": "north-market",
+      "lane": "frontage",
+      "capacity": 38,
+      "meters": 1
+    },
+    {
+      "id": "e-171",
+      "a": "front-50",
+      "b": "stall-50",
+      "area": "northeast",
+      "lane": "frontage",
+      "capacity": 55,
+      "meters": 2
+    },
+    {
+      "id": "e-172",
+      "a": "front-51",
+      "b": "stall-51",
+      "area": "northeast",
+      "lane": "frontage",
+      "capacity": 55,
+      "meters": 3
+    },
+    {
+      "id": "e-173",
+      "a": "front-52",
+      "b": "stall-52",
+      "area": "northeast",
+      "lane": "frontage",
+      "capacity": 55,
+      "meters": 3
+    },
+    {
+      "id": "e-174",
+      "a": "front-45",
+      "b": "stall-45",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-175",
+      "a": "front-35",
+      "b": "stall-35",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 1
+    },
+    {
+      "id": "e-176",
+      "a": "front-44",
+      "b": "stall-44",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-177",
+      "a": "front-36",
+      "b": "stall-36",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 2
+    },
+    {
+      "id": "e-178",
+      "a": "front-37",
+      "b": "stall-37",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-179",
+      "a": "front-38",
+      "b": "stall-38",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 3
+    },
+    {
+      "id": "e-180",
+      "a": "front-43",
+      "b": "stall-43",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 2
+    },
+    {
+      "id": "e-181",
+      "a": "front-39",
+      "b": "stall-39",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 4
+    },
+    {
+      "id": "e-182",
+      "a": "front-42",
+      "b": "stall-42",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 2
+    },
+    {
+      "id": "e-183",
+      "a": "front-41",
+      "b": "stall-41",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 1
+    },
+    {
+      "id": "e-184",
+      "a": "front-40",
+      "b": "stall-40",
+      "area": "market-ring",
+      "lane": "frontage",
+      "capacity": 45,
+      "meters": 4
+    }
   ]
 }

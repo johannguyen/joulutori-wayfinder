@@ -1,4 +1,4 @@
-use axum::{Json, Router, extract::{Query, State}, http::{StatusCode, header}, response::IntoResponse, routing::get};
+use axum::{Json, Router, extract::{Query, State}, http::{StatusCode, header}, response::IntoResponse, routing::{get, post}};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{cmp::Reverse, collections::{BTreeMap, BinaryHeap, HashMap}, env, fs, sync::Arc, time::{SystemTime, UNIX_EPOCH}};
@@ -7,12 +7,29 @@ use tower_http::services::ServeDir;
 #[derive(Deserialize)]
 struct Node { id: String }
 #[derive(Deserialize)]
-struct Edge { id: String, a: String, b: String, meters: i64, lane: String, capacity: i64 }
+struct Edge { id: String, a: String, b: String, meters: i64, lane: String, capacity: i64, area: String }
 #[derive(Deserialize)]
 struct Market { nodes: Vec<Node>, edges: Vec<Edge> }
 struct App { market: Market, raw: String }
 #[derive(Deserialize)]
 struct RouteQuery { from: String, to: String, scenario: Option<String> }
+#[derive(Deserialize)]
+struct CameraRoute { from: String, to: String, areas: Option<BTreeMap<String, i64>> }
+const CAMERA_AREAS: [&str; 8] = ["northwest", "info", "north-market", "northeast", "fountain", "south-aisle", "market-ring", "stage"];
+
+fn area_weights(market: &Market, areas: Option<&BTreeMap<String, i64>>) -> Option<Vec<i64>> {
+    if let Some(areas) = areas {
+        if areas.len() != CAMERA_AREAS.len()
+            || !CAMERA_AREAS.iter().all(|id| areas.get(*id).is_some_and(|count| (0..=10_000).contains(count))) {
+            return None;
+        }
+    }
+    Some(market.edges.iter().map(|edge| {
+        // Flow's café frontage is counted separately, not used as an exit lane load.
+        if edge.area == "info" { return 0; }
+        areas.and_then(|m| m.get(&edge.area)).copied().unwrap_or(0)
+    }).collect())
+}
 
 fn phase(scenario: &str, seconds: u64) -> Option<&str> {
     match scenario {
@@ -70,15 +87,27 @@ async fn route(State(app): State<Arc<App>>, Query(query): Query<RouteQuery>) -> 
     let scenario = query.scenario.as_deref().unwrap_or("auto");
     let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let Some(phase) = phase(scenario, seconds) else { return bad("Unknown scenario"); };
-    let market = &app.market;
-    if [&query.from, &query.to].iter().any(|id| !market.nodes.iter().any(|node| &node.id == *id)) {
+    let counts = camera_counts(&app.market, phase);
+    route_response(&app.market, &query.from, &query.to, counts, "simulated", scenario, phase)
+}
+
+async fn route_with_camera(State(app): State<Arc<App>>, Json(query): Json<CameraRoute>) -> (StatusCode, Json<Value>) {
+    let Some(counts) = area_weights(&app.market, query.areas.as_ref()) else {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error":"Invalid camera area counts"})));
+    };
+    let source = if query.areas.is_some() { "flow-mqtt" } else { "distance-only" };
+    route_response(&app.market, &query.from, &query.to, counts, source, "camera", source)
+}
+
+fn route_response(market: &Market, from: &str, to: &str, counts: Vec<i64>, source: &str, scenario: &str, phase: &str) -> (StatusCode, Json<Value>) {
+    let bad = |message| (StatusCode::BAD_REQUEST, Json(json!({"error":message})));
+    if [from,to].iter().any(|id| !market.nodes.iter().any(|node| node.id == *id)) {
         return bad("Unknown start or destination");
     }
-    let counts = camera_counts(market, phase);
-    let Some(shortest) = plan(market, &query.from, &query.to, &counts, false) else { return bad("No route"); };
-    let quiet = plan(market, &query.from, &query.to, &counts, true).expect("same connected graph");
+    let Some(shortest) = plan(market, from, to, &counts, false) else { return bad("No route"); };
+    let quiet = plan(market, from, to, &counts, true).expect("same connected graph");
     let occupancy: BTreeMap<_,_> = market.edges.iter().map(|e| &e.id).zip(counts).collect();
-    (StatusCode::OK, Json(json!({"backend":"rust","source":"simulated","scenario":scenario,"phase":phase,"counts":occupancy,"shortest":shortest,"quiet":quiet})))
+    (StatusCode::OK, Json(json!({"backend":"rust","source":source,"scenario":scenario,"phase":phase,"counts":occupancy,"shortest":shortest,"quiet":quiet})))
 }
 #[tokio::main]
 async fn main() {
@@ -90,7 +119,7 @@ async fn main() {
     let mut edges = std::collections::BTreeSet::new();
     for e in &market.edges {
         assert!(edges.insert(&e.id) && nodes.contains(&e.a) && nodes.contains(&e.b)
-                && e.a != e.b && (1..=10_000).contains(&e.meters) && (1..=10_000).contains(&e.capacity));
+                && CAMERA_AREAS.contains(&e.area.as_str()) && e.a != e.b && (1..=10_000).contains(&e.meters) && (1..=10_000).contains(&e.capacity));
     }
     let app = Arc::new(App {market,raw});
     let web = env::var("WEB_ROOT").unwrap_or_else(|_| "/app/web".into());
@@ -101,6 +130,7 @@ async fn main() {
             ([(header::CONTENT_TYPE, "application/json")], app.raw.clone())
         }))
         .route("/api/route", get(route))
+        .route("/internal/route", post(route_with_camera))
         .fallback_service(ServeDir::new(web)).with_state(app);
     axum::serve(tokio::net::TcpListener::bind(addr).await.expect("bind"),router).await.expect("serve");
 }
@@ -108,15 +138,20 @@ async fn main() {
 mod tests {
     use super::*;
     #[test]
-    fn west_crowd_changes_path_and_does_not_change_distance_optimum() {
+    fn mqtt_crowd_changes_path_and_does_not_change_distance_optimum() {
         let market: Market = serde_json::from_str(include_str!("../../data/market.json")).unwrap();
-        let counts = camera_counts(&market, "west");
+        let zero = area_weights(&market, None).unwrap();
+        let mut areas: BTreeMap<_,_> = CAMERA_AREAS.iter().map(|id|(id.to_string(),0)).collect();
+        areas.insert("north-market".into(), 90);
+        let counts = area_weights(&market, Some(&areas)).unwrap();
         let from = "gate-kauppakatu";
-        let target = "stall-36";
-        let shortest = plan(&market, from, target, &counts, false).unwrap();
+        let target = "stall-50";
+        let shortest = plan(&market, from, target, &zero, false).unwrap();
         let quiet = plan(&market, from, target, &counts, true).unwrap();
         assert_ne!(shortest["nodes"], quiet["nodes"]);
         assert!(shortest["meters"].as_i64() <= quiet["meters"].as_i64());
         assert_eq!(plan(&market, target, target, &counts, true).unwrap()["meters"], 0);
+        areas.remove("stage");
+        assert!(area_weights(&market, Some(&areas)).is_none());
     }
 }

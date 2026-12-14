@@ -2,7 +2,7 @@
 
 A mobile-first Christmas-market game. Scan a stall or gate sign to start a round. The server picks a random mystery stall, then chooses a quieter path using current simulated camera counts. The map reveals only the next stretch of footsteps. Scan the right stall or gate along that path to reveal the next stretch. Roughly 30% of the stall and gate signs the path passes are randomly chosen as checkpoints; arrival is a required scan on top of that. At each correct checkpoint, the server recalculates the quieter path from that sign using the latest camera counts. The final QR reveals the destination. Play again from that sign or scan another one.
 
-There is no account, purchase, live GPS or person recognition. The map, goods, traffic and gifts are all demo data.
+There is no account, purchase, live GPS or person recognition. The backdrop is the Tampere Joulutori 2026 map bundled by Joulutori Flow. The aisle graph reuses Flow’s mapped turns and checks every new segment against the map’s fence and obstacle footprints, with clearance around each path. This is a check against the printed reference, not a survey of installed booths or approval for emergency navigation. Goods, crowds and gifts are simulated.
 
 ## Start the demo
 
@@ -18,12 +18,12 @@ docker compose up --build
 
 For a phone on the same Wi-Fi, open `http://<computer-LAN-IP>:7990`, not localhost. Only expose the demo on a trusted network; set `BIND_ADDRESS=127.0.0.1` for desktop-only use. Optional port overrides are `APP_PORT`, `RUST_PORT`, and `DOTNET_PORT`.
 
-- **Play:** [/game](http://localhost:7990/game) is the full-screen parchment map. Opening a printed QR link from the regular phone Camera starts the round immediately and shows how to play; no second scan is needed. Opening the page without a QR lets you tap **Start** to scan. Use **Check in** for each next checkpoint. The camera takes over temporarily, then closes after decoding and updates the same map without opening the printed link or reloading. The link still lets the phone’s regular Camera app open the game. The in-game reader also accepts location-only QR payloads such as `joulutori:stall-24`. A QR photo works as a fallback. Each valid scan animates footprints along only the current leg. The name of the final stop still appears only after its QR is scanned.
-- **Tabletop:** On the homepage, open **QR signs**, select a stall or gate, and click **Scan selected QR**. This opens the game with demo controls. Use the same control for each next checkpoint; wrong and repeated scans follow the normal game rules. Printed QRs keep their original, stable `/?scan=<location>` address and open the map without demo controls. Existing labels from the same web address do not need to be reprinted. For physical signage, choose one permanent public base URL before printing: changing its hostname or port would break those URLs unless the old address redirects and stays reachable.
+- **Play:** [/game](http://localhost:7990/game) is the full-screen market map. Opening a printed QR link from the regular phone Camera starts the round immediately and shows how to play; no second scan is needed. Opening the page without a QR lets you tap **Start** to scan. Use **Check in** for each next checkpoint. The camera takes over temporarily, then closes after decoding and updates the same map without opening the printed link or reloading. The link still lets the phone’s regular Camera app open the game. The in-game reader also accepts location-only QR payloads such as `joulutori:stall-24`. A QR photo works as a fallback. Each valid scan animates footprints along only the current leg. The name of the final stop still appears only after its QR is scanned.
+- **Tabletop:** On the homepage, open **QR signs**, select a stall or gate, and click **Scan selected QR**. This opens the game with demo controls. Open the **⋯** menu in tabletop mode to scan each next checkpoint; wrong and repeated scans follow the normal game rules. Printed QRs keep their original, stable `/?scan=<location>` address and open the map without demo controls. Existing labels from the same web address do not need to be reprinted. For physical signage, choose one permanent public base URL before printing: changing its hostname or port would break those URLs unless the old address redirects and stays reachable.
 
 1. Open **QR signs** from the phone-reachable address, then display or print the labels. Place each stall tag at its aisle frontage, and a tag at each gate. Junctions can be turns but aren't scan checkpoints.
 2. Scan any sign to start. Follow the revealed leg to the next named sign. Use the phone's regular Camera app or the in-app reader with a QR photo. Live in-page camera access needs HTTPS on mobile; ordinary Camera app links work on the trusted LAN demo.
-3. At the final stretch, the map leads to the mystery stall's vicinity without showing its name or exact coordinate. Scan the stall's sign to reveal it. On the game map, select **Start** and scan your current sign for another round. If you scanned a different sign mid-round, choose **Start a new round here** to abandon the previous one.
+3. At the final stretch, the map leads to the mystery stall's vicinity without showing its name or exact coordinate. Scan the stall's sign to reveal it. On the game map, select **Start** and scan your current sign for another round. To abandon a round, use **Leave trail** in the **⋯** menu.
 4. `/planner.html` retains the developer map for comparing routing engines and scenarios. It does not award stamps or gifts.
 
 ## Private operator settings
@@ -37,14 +37,16 @@ To make wins easier to demonstrate, set `GIFT_ODDS_PER_40000=4000` in your local
 
 ## Architecture and tests
 
-React/Vite runs the game and local QR reader. The shared coordinator selects the destination on the server and calls the chosen Rust or ASP.NET Core route API. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If neither allowed route engine is reachable, it retains the last valid route. Camera counts are simulated independently by each backend; the game does not connect to live Tampere cameras.
+React/Vite runs the game and local QR reader. The shared coordinator selects the destination on the server and calls the chosen Rust or ASP.NET Core route API. Neither the destination ID nor the future checkpoint list is returned to the game before arrival. The next shown sign stays fixed while the visitor is walking. After it is scanned, the server reroutes quietly from the stall frontage or gate, excluding already-stamped signs from checkpoint selection. If neither allowed route engine is reachable, it retains the last valid route. Both engines use the same fresh camera-area snapshot, read separately on start and each accepted check-in before the final arrival. One response is reused for failover, so the engines compare the same inputs. A missing, incomplete or stale capture causes distance-only routing, not invented crowd counts. The developer route lab retains its fixed synthetic scenarios for comparing algorithms.
+
+The background camera service reuses Flow's four-gate simulator and MQTT format, publishing a capture every two seconds to the internal Mosquitto broker. An aggregator uses only complete frames received over MQTT. The area loads weight the map's traced aisle segments; café frontage remains count-only. There is no live Tampere camera connection in the default deployment. For an operator-owned Flow-compatible publisher, `CAMERA_SOURCE=live` stops local generation; configure `MQTT_HOST`, `MQTT_PORT`, and `MQTT_TOPIC_PREFIX` for the feed. Keep the broker private and use trusted publishers. Changing to the real-map geometry invalidates only old active rounds; printed signs and gift records remain valid.
 
 A separate single-replica coordinator serializes writes to a persistent Compose volume. The phone decodes photos and camera frames locally. The coordinator receives an anonymous browser cookie, route IDs and scanned locations.
 
 ```sh
 node --test trail/game.test.mjs
 docker compose up --build -d
-node scripts/smoke.mjs
+node scripts/smoke.mjs && node scripts/camera-smoke.mjs
 npm --prefix scripts ci
 npm --prefix scripts exec -- playwright install chromium
 node scripts/trail-browser.mjs

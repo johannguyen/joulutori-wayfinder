@@ -1,7 +1,8 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import QRCode from 'qrcode';
 import market from '../../data/market.json';
+import mapImage from '../assets/joulutori-2026.webp';
 import './trail.css';
 import './game-map.css';
 import {GameScanner} from './game-scanner.jsx';
@@ -43,63 +44,70 @@ function footprints(points){
     if(!len)continue;
     const n=Math.max(1,Math.floor(len/16));
     for(let j=0;j<n;j++){
-      const t=(j+.5)/n, off=marks.length%2===0?4:-4;
+      const t=(j+.5)/n, off=marks.length%2===0?3:-3;
       marks.push({side:off>0?1:-1,x:a.x+(b.x-a.x)*t-Math.sin(angle)*off,y:a.y+(b.y-a.y)*t+Math.cos(angle)*off,angle:angle*180/Math.PI+90});
     }
   }
   return marks;
 }
+const MAP_W=1050, MAP_H=668;
+function focusBox(points,ratio){
+  if(!points.length)return [0,0,MAP_W,MAP_H];
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const minW=Math.max(160,x1-x0+100),minH=Math.max(140,y1-y0+94);
+  let w=Math.max(minW,minH*ratio),h=w/ratio;
+  if(w>MAP_W||h>MAP_H){w=Math.min(w,MAP_W);h=Math.min(h,MAP_H);}
+  const x=Math.max(0,Math.min(MAP_W-w,(x0+x1-w)/2));
+  const y=Math.max(0,Math.min(MAP_H-h,(y0+y1-h)/2));
+  return [x,y,w,h];
+}
 function TrailMap({state,index}){
-  const from=index.get(state.position), targetNode=index.get(state.next?.checkpoint);
-  const pts=state.next?.points??[];
-  const last=pts.at(-1), to=state.next&&!state.next.mystery?last:null;
+  const [aspect,setAspect]=useState(1.25);
+  const svg=useRef(null);
+  useEffect(()=>{
+    const node=svg.current;
+    if(!node||typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(([entry])=>{
+      const {width,height}=entry.contentRect;
+      if(width>0&&height>0)setAspect(width/height);
+    });
+    observer.observe(node);
+    return()=>observer.disconnect();
+  },[]);
+  const from=index.get(state?.position), targetNode=index.get(state?.next?.checkpoint);
+  const pts=state?.next?.points??[];
+  const last=pts.at(-1), to=state?.next&&!state.next.mystery?last:null;
   const marks=footprints(pts), cadence=Math.min(145,2100/Math.max(1,marks.length));
-  if(!from)return null;
-  const xs=(pts.length?pts:[from]).map(p=>p.x),ys=(pts.length?pts:[from]).map(p=>p.y);
-  const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys),maxY=Math.max(...ys);
-  const w=Math.max(245,maxX-minX+112),h=Math.max(190,maxY-minY+115), cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-  const box=[cx-w/2,cy-h/2,w,h].join(' ');
-  return <svg className="game-map" viewBox={box} role="img" aria-label={to?'Footsteps to '+labelFor(targetNode):state.next?'Footsteps to the mystery stall':'Arrival checkpoint'} preserveAspectRatio="xMidYMid meet">
+  const box=focusBox(pts.length?[...pts,...(from?[from]:[])]:from?[from]:[],aspect);
+  const line=pts.map(p=>p.x+','+p.y).join(' ');
+  return <svg ref={svg} className="game-map" viewBox={box.join(' ')} role="img"
+    aria-label={to?'Footsteps to '+labelFor(targetNode):state?.next?'Footsteps to the mystery stall':state?.complete?'Arrival checkpoint':'Keskustori Christmas market map'}
+    preserveAspectRatio="xMidYMid meet">
     <defs>
-      <pattern id="trail-paper" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M17 0H0V17" fill="none" stroke="#847747" opacity=".14" strokeWidth="1.15"/></pattern>
-      {mapView&&pts.length>1&&<mask id="revealed-aisle" maskUnits="userSpaceOnUse" x={cx-w/2} y={cy-h/2} width={w} height={h}>
-        <polyline points={pts.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="white" strokeWidth="69" strokeLinejoin="round" strokeLinecap="round"/>
-      </mask>}
-      <radialGradient id="trail-vignette"><stop offset=".35" stopColor="#f8e6ab"/><stop offset="1" stopColor="#b69562"/></radialGradient>
+      <radialGradient id="mystery-wash"><stop offset=".35" stopColor="#f4dfae"/><stop offset="1" stopColor="#f4dfae" stopOpacity="0"/></radialGradient>
     </defs>
-    <rect x={cx-w/2} y={cy-h/2} width={w} height={h} fill="url(#trail-vignette)" opacity={mapView ? .38 : 1}/>
-    <rect x={cx-w/2} y={cy-h/2} width={w} height={h} fill="url(#trail-paper)"/>
-    {mapView&&pts.length>1&&<g mask="url(#revealed-aisle)" aria-hidden="true">
-      {market.edges.filter(e=>e.lane!=='frontage').map(e=>{
-        const a=index.get(e.a),b=index.get(e.b);
-        return <line key={e.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#8e6636" strokeWidth="15" opacity=".14"/>;
-      })}
-      {market.nodes.filter(n=>n.kind==='stall').map(n=><g key={n.id} transform={'translate('+n.x+' '+n.y+')'} opacity=".34">
-        <path d="M-11-6 0-13 11-6v15h-22z M-11-6h22 M-5 9v-9h10v9" fill="#dbb57c" stroke="#75502a" strokeWidth=".8"/>
-      </g>)}
-    </g>}
-    <g transform={'translate('+(cx-w/2+26)+' '+(cy-h/2+31)+')'} fill="#775233" fontFamily="Georgia" textAnchor="middle" aria-hidden="true">
-      <path d="M0-12 3-3 12 0 3 3 0 12 -3 3 -12 0 -3-3Z" fill="none" stroke="#775233" strokeWidth="1"/>
-      <path d="M0-12 3-3 0 0-3-3Z"/><text y="-15" fontSize="9">N</text>
-    </g>
+    <image className="market-image" href={mapImage} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" aria-hidden="true"/>
+    {state?.next?.mystery&&last&&<circle cx={last.x} cy={last.y} r="37" fill="url(#mystery-wash)" aria-hidden="true"/>}
     {pts.length>1&&<>
-      {!mapView&&<polyline points={pts.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#846b39" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round" opacity=".19"/>}
-      {!mapView&&<polyline points={pts.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#9e7940" strokeWidth="1.3" strokeDasharray="2 7"/>}
+      <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="10" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
+      <polyline points={line} fill="none" stroke="#564224" strokeWidth="1.25" strokeDasharray="2 7" strokeLinejoin="round"/>
       {marks.map(({x,y,angle,side},i)=><g key={i} className="shoeprint" transform={'translate('+x+' '+y+') rotate('+angle+')'}
-        style={{'--step-delay':i*cadence+'ms','--walk-cycle':marks.length*cadence+1800+'ms'}} fill="#39291b" aria-hidden="true">
-        <g transform={'scale('+side+' 1)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
+        style={{'--step-delay':i*cadence+'ms','--walk-cycle':marks.length*cadence+1800+'ms'}} fill="#302115" aria-hidden="true">
+        <g transform={'scale('+(side*.75)+' .75)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
           <path d="M-2.6-4.8h5.3m-5.1 2.2h4.5" stroke="#f0d7a1" strokeWidth=".55" opacity=".56"/></g>
       </g>)}
     </>}
-    <g transform={'translate('+from.x+' '+from.y+')'}><circle r="9" fill="#204b3a" stroke="#f8efc6" strokeWidth="2"/><circle r="2" fill="#f8efc6"/><text y="24" textAnchor="middle" fill="#243221" fontWeight="bold" fontSize="12">YOU</text></g>
-    {to&&<g transform={'translate('+to.x+' '+to.y+')'}><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="#8d422b" stroke="#fff1d2" strokeWidth="2"/><text y="-15" textAnchor="middle" fill="#4c2418" fontSize="12" fontWeight="bold">NEXT</text></g>}
-    {state.next?.mystery&&last&&<g transform={'translate('+last.x+' '+last.y+')'}><circle r="10" fill="#8d422b" stroke="#fff1d2" strokeWidth="2"/><text y="4" textAnchor="middle" fill="#fff1d2" fontSize="13" fontWeight="bold">?</text></g>}
+    {from&&<g transform={'translate('+from.x+' '+from.y+')'}><circle r="9" fill="#204b3a" stroke="#fff9e6" strokeWidth="2"/><circle r="2" fill="#fff9e6"/><text className="map-pin-label" y="24" textAnchor="middle" fill="#173629" fontWeight="bold" fontSize="12">YOU</text></g>}
+    {to&&<g transform={'translate('+to.x+' '+to.y+')'}><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="#8d422b" stroke="#fff9e6" strokeWidth="2"/><text className="map-pin-label" y="-15" textAnchor="middle" fill="#4c2418" fontSize="12" fontWeight="bold">NEXT</text></g>}
+    {state?.next?.mystery&&last&&<g transform={'translate('+last.x+' '+last.y+')'}><circle r="10" fill="#8d422b" stroke="#fff9e6" strokeWidth="2"/><text y="4" textAnchor="middle" fill="#fff9e6" fontSize="13" fontWeight="bold">?</text></g>}
   </svg>;
 }
 function Game(){
   const [journey,setJourney]=useState(null), [busy,setBusy]=useState(true), [notice,setNotice]=useState('');
   const [wrong,setWrong]=useState(null), [retry,setRetry]=useState(false), [scanMode,setScanMode]=useState(null);
-  const [labelOpen,setLabelOpen]=useState(tabletop),[labelId,setLabelId]=useState(initialScan??initialStart??'gate-kauppakatu'),[qr,setQr]=useState('');
+  const [labelOpen,setLabelOpen]=useState(false),[labelId,setLabelId]=useState(initialScan??initialStart??'gate-kauppakatu'),[qr,setQr]=useState('');
+  const demoDrawer=useRef(null);
   const [printable,setPrintable]=useState([]),[printing,setPrinting]=useState(false);
   const index=useMemo(()=>new Map(market.nodes.map(n=>[n.id,n])),[]);
   const signs=useMemo(()=>market.nodes.filter(n=>n.kind==='stall'||n.kind==='gate').sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true})),[]);
@@ -139,7 +147,7 @@ function Game(){
       const updated=await gameCall('scan',{token:entry.token,checkpoint:sign,index:entry.index});
       try{sessionStorage.setItem(backendKey,updated.backend);}catch{}
       announce(updated.stamp?.won?'A secret gift was found!':updated.complete?'Trail complete.':updated.stamp?.previousRoute?
-        'Checkpoint stamped. Live counts are unavailable, so the last route is still shown.':'Checkpoint stamped. The quieter route was checked again.');
+        'Follow the last route.':'Checkpoint stamped. The quieter route was checked again.');
       return updated;
     }catch(error){
       if(error.status!==409)throw error;
@@ -214,52 +222,85 @@ function Game(){
         <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
         {!mapView&&<button className="quiet-button print-button" onClick={printLabels} disabled={printing}>{printing?'Preparing signs…':'Print all demo signs'}</button>}
       </section>;
-  return <div className={mapView?('parchment-game'+(tabletop?' tabletop-game':'')):'trail-home'}>
-    <header className="trail-top"><div><a href="/">❄ <b>Secret Trail</b></a><span>TAMPERE JOULUTORI</span></div><nav aria-label="Trail views">{mapView?<><a href="/">QR signs &amp; setup</a>{tabletop&&<button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>Tabletop controls</button>}</>:<><a href="/game">Open game map</a><button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>{labelOpen?'Close QR signs':'QR signs'}</button></>}</nav></header>
+  const scanner=scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>;
+  if(mapView){
+    const active=journey&&!journey.complete;
+    const status=/^(Round started|Checkpoint stamped\. The quieter|Trail complete|A secret gift was found|New mystery round)/.test(notice)?'':notice;
+    const heading=journey?.complete?'You found '+labelFor(index.get(journey.destination))+'!':
+      active?journey.next?.mystery?'Mystery stall':labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
+    const stamp=journey?`${journey.index} ${journey.index===1?'checkpoint':'checkpoints'} stamped`:'';
+    function openDemo(){demoDrawer.current.showModal();}
+    return <div className="parchment-game">
+      <main className="game-stage">
+        <section className="game-target" data-leg-index={journey?.index} data-next-checkpoint={journey?.next?.checkpoint} data-mystery={journey?.next?.mystery?'true':undefined}>
+          <div className="game-heading">
+            <h1>{heading}</h1>
+            <button type="button" className="demo-toggle" onClick={openDemo} aria-label="Demo &amp; setup" title="Demo &amp; setup">⋯</button>
+          </div>
+          {(!journey||active&&(journey.index===0||journey.next?.mystery))&&<p className="game-hint">{active
+            ? journey.next?.mystery?`Follow the footprints, then look ${journey.next.approach} for the QR.`:'Follow the footprints, then tap Check in at the next sign.'
+            : 'Tap Start and scan any stall or gate QR.'}</p>}
+          {tabletop&&stamp&&<p className="stamp-progress">{stamp}</p>}
+        </section>
+        <section className="map-card-trail" aria-label="Current trail leg">
+          <TrailMap key={journey?journey.token+':'+journey.index:'idle'} state={journey} index={index}/>
+        </section>
+        <div className="game-dock">
+          {status&&<p className="game-status" role="status">{status}</p>}
+          {!!journey?.earned?.length&&<p className="game-gift" role="status">
+            {journey.earned.map(gift=><span key={gift.code}>✦ {gift.name} · Demo code <strong>{gift.code}</strong></span>)}
+          </p>}
+          <button className="gold-button" type="button" disabled={busy}
+            onClick={()=>retry?location.reload():setScanMode(active?'next':'start')}>{retry?'Retry':active?'Check in':'Start'}</button>
+        </div>
+      </main>
+      <dialog ref={demoDrawer} className="game-demo" aria-labelledby="demo-heading">
+        <div className="game-demo-title"><h2 id="demo-heading">Demo &amp; setup</h2><form method="dialog"><button type="submit" className="quiet-button" aria-label="Close demo controls">Close</button></form></div>
+        <p><a href="/">QR signs &amp; setup</a> · <a href="/planner.html">Developer route lab</a></p>
+        {tabletop?labels:<a className="quiet-button" href="/game?demo=1">Open tabletop mode</a>}
+        {journey&&<button type="button" className="quiet-button" onClick={()=>{demoDrawer.current.close();leave();}}>Leave trail</button>}
+      </dialog>
+      {scanner}
+    </div>;
+  }
+  return <div className="trail-home">
+    <header className="trail-top"><div><a href="/">❄ <b>Secret Trail</b></a><span>TAMPERE JOULUTORI</span></div><nav aria-label="Trail views"><a href="/game">Open game map</a><button onClick={()=>setLabelOpen(v=>!v)} className="quiet-button" aria-expanded={labelOpen}>{labelOpen?'Close QR signs':'QR signs'}</button></nav></header>
     <main>
-      {!mapView&&<section className="trail-hero">
+      <section className="trail-hero">
         <p className="kicker">✦ THE CHRISTMAS MARKET QUEST</p>
         <h1>Follow the <em>footsteps.</em></h1>
         <p>Scan any stall or gate to begin. The trail picks a mystery stall and leads you there one sign at a time.</p>
-      </section>}
-      {mapView&&journey?.index===0&&!journey.complete&&<aside className="trail-instructions" aria-labelledby="how-to-play">
-        <h2 id="how-to-play">How to play</h2>
-        <p><strong>You’re already on the trail.</strong> Follow the footsteps to the next sign. When you get there, stop walking, tap <strong>Check in</strong>, and scan its QR in this browser. Each scan reveals the next stretch. Your destination stays secret until the last scan.</p>
-      </aside>}
-      {notice&&!(mapView&&notice.startsWith('Round started.'))&&<p className="notice" role="status">{notice}</p>}
-      {retry&&!mapView&&<button className="quiet-button" onClick={()=>location.reload()}>Retry last scan</button>}
+      </section>
+      {notice&&<p className="notice" role="status">{notice}</p>}
+      {retry&&<button className="quiet-button" onClick={()=>location.reload()}>Retry last scan</button>}
       <div className="trail-grid">
         {!journey?<section className="trail-card"><p className="kicker">01 · START YOUR TRAIL</p><h2>{busy?'Opening the trail…':'Scan a starting sign'}</h2>
-          <p>{mapView?'Scan a stall or gate to reveal your first footsteps.':'Use your camera to scan a QR at any stall or gate. Your first footsteps appear automatically.'}</p>
-          {!mapView&&<a className="gold-button" href={scannerUrl('start')}>Scan a start QR <span aria-hidden="true">▦</span></a>}
+          <p>Use your camera to scan a QR at any stall or gate. Your first footsteps appear automatically.</p>
+          <a className="gold-button" href={scannerUrl('start')}>Scan a start QR <span aria-hidden="true">▦</span></a>
         </section>:<section className="trail-card" data-next-checkpoint={journey.next?.checkpoint} data-mystery={journey.next?.mystery?'true':undefined}>
           <p className="kicker">{journey.complete?'TRAIL COMPLETE':'NEXT CHECKPOINT · '+(journey.index+1)}</p>
-          <h2>{journey.complete?'You found '+labelFor(index.get(journey.destination))+'!':journey.next.mystery?'Mystery stall':labelFor(next)}</h2>
+          <h2>{journey.complete?'You found '+labelFor(index.get(journey.destination))+'!':journey.next?.mystery?'Mystery stall':labelFor(next)}</h2>
           <p>{journey.complete?'You followed the trail to its secret destination.':
-            journey.next.mystery?`Follow the last footprints, then look ${journey.next.approach} for the stall’s QR. Scan it to reveal where the trail ends.`:
-            journey.next.meters+' m to the '+(next?.kind==='gate'?'gate':'stall')+' sign'}</p>
+            journey.next?.mystery?`Follow the last footprints, then look ${journey.next.approach} for the stall’s QR. Scan it to reveal where the trail ends.`:
+            journey.next?.meters+' m to the '+(next?.kind==='gate'?'gate':'stall')+' sign'}</p>
           <p className="stamp-progress">✦ {journey.index} {journey.index===1?'checkpoint':'checkpoints'} stamped</p>
           {journey.earned?.map(gift=><div key={gift.code} className="gift" role="status"><strong>✦ {gift.name}</strong><p>Demo prize code: <b>{gift.code}</b>. No real redemption.</p></div>)}
-          {!mapView&&(journey.complete?<><button className="gold-button" onClick={()=>replay(journey.marker)} disabled={busy}>Play again from here <span aria-hidden="true">→</span></button>
+          {journey.complete?<><button className="gold-button" onClick={()=>replay(journey.marker)} disabled={busy}>Play again from here <span aria-hidden="true">→</span></button>
             <a className="text-link" href={scannerUrl('start')}>Scan a different location</a></>:<>
             <a className="gold-button" href={scannerUrl('next')}>Scan the next checkpoint <span aria-hidden="true">▦</span></a>
             <p className="detail">Only the correct QR reveals the next stretch. Pause walking to scan.</p>
             {wrong&&<button className="quiet-button" onClick={()=>replay(wrong)} disabled={busy}>Start a new round here</button>}
             <button className="text-link secondary-text" onClick={leave}>Leave trail</button>
-          </>)}
+          </>}
         </section>}
         <section className="map-card-trail">
-          <div><p className="kicker">{journey?.complete?'THE MAP IS SEALED':'THE HIDDEN MAP'}</p><small>Schematic demo · not for field use</small></div>
-          {journey?<TrailMap key={journey.token+':'+journey.index} state={journey} index={index}/>:<div className="sealed"><span aria-hidden="true">✦</span><p>The map is hidden until you scan a stall or gate.</p></div>}
+          <div><p className="kicker">THE TRAIL MAP</p><small>Joulutori 2026 map · Demo route</small></div>
+          {journey?<TrailMap key={journey.token+':'+journey.index} state={journey} index={index}/>:<div className="sealed"><span aria-hidden="true">✦</span><p>The route is hidden until you scan a stall or gate.</p></div>}
         </section>
-        {tabletop&&labelOpen&&labels}
       </div>
-      {!mapView&&labelOpen&&labels}
+      {labelOpen&&labels}
       <footer>Free demo · simulated crowds and gifts · no camera footage uploaded. {journey?.backend&&(journey.backend==='rust'?'Rust route':'ASP.NET Core route')} <a href="/planner.html">Developer route lab</a></footer>
     </main>
-    {mapView&&<div className="game-dock"><button className="gold-button" type="button" disabled={busy}
-      onClick={()=>retry?location.reload():setScanMode(journey&&!journey.complete?'next':'start')}>{retry?'Retry':journey&&!journey.complete?'Check in':'Start'}</button></div>}
-    {scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>}
     <div className="trail-print">{printable.map(([n,src])=><article key={n.id}><strong>{labelFor(n)}</strong><img src={src} alt=""/><span>{n.id}</span></article>)}</div>
   </div>;
 }

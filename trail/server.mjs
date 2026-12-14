@@ -8,7 +8,7 @@ const store=process.env.TRAIL_STORE??'/state/trail.json';
 mkdirSync(dirname(store),{recursive:true});
 const bounded=(value,defaultValue,max)=>value===undefined?defaultValue:Math.max(0,Math.min(max,Number.parseInt(value,10)||0));
 const graph=JSON.parse(readFileSync(process.env.MARKET_FILE??'/app/data/market.json','utf8'));
-const planner=createRoundPlanner(graph,{endpoints:{rust:process.env.TRAIL_RUST_URL??'http://rust:7991',dotnet:process.env.TRAIL_DOTNET_URL??'http://dotnet:7992'}});
+const planner=createRoundPlanner(graph,{cameraUrl:process.env.CAMERA_URL??'http://camera:7983',endpoints:{rust:process.env.TRAIL_RUST_URL??'http://rust:7991',dotnet:process.env.TRAIL_DOTNET_URL??'http://dotnet:7992'}});
 const game=createGame(graph,{
   cap:bounded(process.env.GIFT_DAILY_CAP,10,100),
   odds:bounded(process.env.GIFT_ODDS_PER_40000,10,40000),

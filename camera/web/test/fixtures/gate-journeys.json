@@ -1,0 +1,31 @@
+{
+  "gates": {
+    "kauppakatu": [
+      {"sign":"kauppakatu","walk":[[173,181],[186,194],[215,203],[242,222],[277,239],[313,259],[350,274],[366,274]],"take":"Stall 14"},
+      {"sign":"central","walk":[[375,369],[405,369],[414,385]],"take":"Stall 34"},
+      {"sign":"donut-east-via-2","walk":[[505,395],[505,418],[516,414]]}
+    ],
+    "north": [
+      {"sign":"north-market","walk":[[629,252],[629,269]],"take":"Right aisle"},
+      {"sign":"stall-47-fork","walk":[[571,309],[562,311]]}
+    ],
+    "raatihuone": [
+      {"sign":"raatihuone-entry","walk":[[171,505.5],[178,497]],"take":"Fountain side"},
+      {"sign":"fountain-stall-15","walk":[[170,401],[170,355],[206,338],[225,345],[290,348],[299,365],[300,385]]}
+    ],
+    "southeast": [
+      {"sign":"sauna-via-2","walk":[[938,589.5],[925,560],[822,579],[729,576],[723,543],[727,514]],"take":"Right aisle"},
+      {"sign":"north-market","walk":[[683,440],[686,406],[677,352],[672,310],[652,307],[642,290],[642,274],[629,269]]}
+    ]
+  },
+  "signs": {
+    "kauppakatu": {"arrival":[366,274],"mount":[361,277],"choices":[["Stall 9","→"],["Stall 14","↑→"],["Stall 34","↑→",1]]},
+    "fountain-stall-15": {"arrival":[300,385],"mount":[303,375],"choices":[["Stall 4 road","↑"],["Turn at stall 14","→↓"],["Turn at stall 34","→↓→↓"]]},
+    "central": {"arrival":[414,385],"mount":[402,375],"choices":[["Stall 4","←↑"],["Stall 9","←"],["Stall 34","→"]]},
+    "donut-east-via-2": {"arrival":[516,414],"mount":[510,401],"choices":[["Right aisle","↑→"],["Stall 14","←"],["Far left: stall 9","←↑"],["Stall 4","↖"]]},
+    "north-market": {"arrival":[629,269],"mount":[620,278],"choices":[["Right aisle","→"],["Left aisle","←"]]},
+    "sauna-via-2": {"arrival":[727,514],"mount":[704,508],"choices":[["Left aisle","←"],["Right aisle","→"]]},
+    "raatihuone-entry": {"arrival":[178,497],"mount":[192,494],"choices":[["Fountain side","←"],["Stall 24 side","→"]]},
+    "stall-47-fork": {"arrival":[562,311],"mount":[551,309],"choices":[["Stall 34","↖"],["Stall 14","↖→"],["Stall 9","↖→"],["Stall 4","↖→"]]}
+  }
+}
