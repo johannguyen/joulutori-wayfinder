@@ -15,7 +15,12 @@ const errors=[];
 function readPrivateTestState(){
   // CI operator access only. There is deliberately no public endpoint for this data.
   if(process.env.TRAIL_TEST_STORE)return JSON.parse(readFileSync(process.env.TRAIL_TEST_STORE,'utf8'));
-  return JSON.parse(execFileSync('docker',['compose','exec','-T','trail','node','--input-type=module','-e',"import {readTrailStore} from '/app/trail/store.mjs'; console.log(JSON.stringify(readTrailStore('/state/trail.sqlite')));"],{encoding:'utf8'}));
+  const sql=`SELECT jsonb_build_object(
+    'sessions',coalesce((SELECT jsonb_object_agg(token,state) FROM trail_rounds),'{}'::jsonb),
+    'gifts',coalesce((SELECT jsonb_object_agg(player,codes) FROM (
+      SELECT player,jsonb_agg(code) AS codes FROM trail_prizes WHERE day=trail_today() GROUP BY player
+    ) grouped),'{}'::jsonb));`;
+  return JSON.parse(execFileSync('docker',['compose','exec','-T','db','psql','-XAt','-U','wayfinder','-d','wayfinder','-c',sql],{encoding:'utf8'}));
 }
 function checkHidden(payload){
   for(const key of ['destination','odds','remaining','total','gifts','cap','day','path'])assert.equal(Object.hasOwn(payload,key),false,key);

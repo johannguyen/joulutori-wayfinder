@@ -43,11 +43,10 @@ COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend /src/web/dist /usr/share/nginx/html
 EXPOSE 8080
 
-FROM node:24-bookworm-slim AS trail-runtime
+FROM postgres:17-bookworm AS db-setup
+RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY trail/ ./trail/
-COPY data/ ./data/
-RUN mkdir -p /state && chown node:node /state && node --check trail/server.mjs && node --test trail/game.test.mjs
-USER node
-EXPOSE 7993
-CMD ["node", "/app/trail/server.mjs"]
+COPY db/ ./db/
+COPY data/market.json ./data/market.json
+ENTRYPOINT ["python3", "/app/db/setup.py"]

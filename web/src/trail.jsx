@@ -43,9 +43,13 @@ const completionTitle='Congratulations, you found the mystery stall!';
 const giftWin='Congratulations, you won a gift!';
 const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : stopName(node);
 async function gameCall(command,body) {
-  const response=await fetch('/api/trail/'+command,body?{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(6000)
-  }:{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  let preferred=body?.preferred;
+  try{preferred??=sessionStorage.getItem(backendKey);}catch{}
+  const response=await fetch('/api/trail/'+command,{
+    method:'POST',
+    headers:{'Content-Type':'application/json',...(['rust','dotnet'].includes(preferred)?{'X-Trail-Backend':preferred}:{})},
+    body:JSON.stringify(body??{}),cache:'no-store',signal:AbortSignal.timeout(6000)
+  });
   let payload;try{payload=await response.json();}catch{throw new Error('Secret Trail is unavailable. Try again shortly.');}
   if(!response.ok)throw Object.assign(new Error(payload.error??'Secret Trail is unavailable.'),{status:response.status});
   return payload;

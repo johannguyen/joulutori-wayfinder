@@ -44,7 +44,7 @@ function post(op,body,cookie){
     const req=request({
       host:'127.0.0.1',port:Number(url.port)||80,path:'/api/trail/'+op,method:'POST',agent,
       signal:AbortSignal.timeout(timeout),
-      headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload),...(cookie?{Cookie:cookie}:{})}
+      headers:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(payload),...(body.preferred?{'X-Trail-Backend':body.preferred}:{}),...(cookie?{Cookie:cookie}:{})}
     },res=>{
       let text='',size=0;
       res.setEncoding('utf8');
