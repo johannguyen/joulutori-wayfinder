@@ -12,20 +12,29 @@ export function checkpointLink(payload, origin, destination) {
   return (link.pathname==='/planner.html'?'/planner.html':'/')+'?'+params;
 }
 
-export function trailScanLink(payload, origin, mode, view) {
-  if(!['start','next'].includes(mode))return null;
+/** Decode a sign without navigating. Original printed links remain valid. */
+export function trailSignId(payload,origin){
+  const valid=id=>stall.test(id)||gates.has(id);
+  if(typeof payload!=='string')return null;
+  const text=payload.trim();
+  if(text.startsWith('joulutori:')){
+    const id=text.slice('joulutori:'.length);
+    return valid(id)?id:null;
+  }
   let url;
-  try {url=new URL(payload);} catch {return null;}
+  try {url=new URL(text);} catch {return null;}
   if(url.origin!==origin||url.username||url.password||!['/','/planner.html','/game.html'].includes(url.pathname))return null;
   const ids=[...url.searchParams.getAll('scan'),...url.searchParams.getAll('start')];
-  if(ids.length!==1)return null;
-  const [id]=ids;
-  const isStart=stall.test(id)||gates.has(id);
-  if(!isStart)return null;
-  const map=view==='map'||view==='demo'||url.pathname==='/game.html';
-  return (map?'/game.html':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
+  return ids.length===1&&valid(ids[0])?ids[0]:null;
 }
 
+export function trailScanLink(payload, origin, mode, view) {
+  if(!['start','next'].includes(mode))return null;
+  const id=trailSignId(payload,origin);
+  if(!id)return null;
+  const map=view==='map'||view==='demo'||(!payload.trim().startsWith('joulutori:')&&new URL(payload).pathname==='/game.html');
+  return (map?'/game.html':'/')+'?'+new URLSearchParams({[mode==='start'?'start':'scan']:id,...(view==='demo'?{demo:'1'}:{})});
+}
 /** Printed labels use a stable entry URL, independent of the game page or round. */
 export function printedTrailURL(sign,origin){
   return new URL('/?'+new URLSearchParams({scan:sign}),origin).href;

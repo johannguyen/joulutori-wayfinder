@@ -115,6 +115,48 @@ function Game(){
     try{sessionStorage.setItem(backendKey,t.backend);}catch{}
     return t;
   }
+  async function applyScan(entry,sign,{newRound=false,announce=setNotice,rememberWrong=setWrong}={}){
+    rememberWrong(null);
+    if(!entry){
+      const updated=await begin(sign);
+      announce('Round started. Your destination stays secret until arrival.');
+      return updated;
+    }
+    if(entry.complete){
+      if(sign===entry.marker&&!newRound){
+        announce('You’ve reached this stall. Play again whenever you’re ready.');
+        return entry;
+      }
+      const updated=await begin(sign,sign===entry.marker);
+      announce('New mystery round started.');
+      return updated;
+    }
+    if(entry.marker===sign){
+      announce('Already stamped. Find the next sign.');
+      return entry;
+    }
+    try{
+      const updated=await gameCall('scan',{token:entry.token,checkpoint:sign,index:entry.index});
+      try{sessionStorage.setItem(backendKey,updated.backend);}catch{}
+      announce(updated.stamp?.won?'A secret gift was found!':updated.complete?'Trail complete.':updated.stamp?.previousRoute?
+        'Checkpoint stamped. Live counts are unavailable, so the last route is still shown.':'Checkpoint stamped. The quieter route was checked again.');
+      return updated;
+    }catch(error){
+      if(error.status!==409)throw error;
+      rememberWrong(sign);
+      announce(mapView?'That isn’t the next checkpoint. Follow the footsteps to the next sign.':'That isn’t the next checkpoint. Follow the footsteps, or start a fresh round from this sign.');
+      return entry;
+    }
+  }
+
+  async function scanHere(sign){
+    setScanMode(null);
+    if(busy||!validSign(sign))return;
+    setBusy(true);setRetry(false);setNotice('');
+    try{setJourney(await applyScan(journey,sign,{newRound:!!journey?.complete}));}
+    catch(error){setNotice(error.message);}
+    finally{setBusy(false);}
+  }
   useEffect(()=>{
     let mounted=true;
     async function boot(){
@@ -127,28 +169,11 @@ function Game(){
         catch(error){if(error.status!==404)throw error;set(stateKey,null);}
       }
       if(!mounted)return;
-      if(!entry&&linkSign){
-        entry=await begin(linkSign);
-        if(mounted)setNotice('Round started. Your destination stays secret until arrival.');
-      }else if(entry&&linkSign){
-        if(entry.complete&&(linkSign!==entry.marker||(mapView&&initialStart))){
-          entry=await begin(linkSign,linkSign===entry.marker);
-          if(mounted)setNotice('New mystery round started.');
-        }else if(entry.complete||entry.marker===linkSign){
-          setNotice(entry.complete?'You’ve reached this stall. Play again whenever you’re ready.':'Already stamped. Find the next sign.');
-        }else{
-          try{
-            entry=await gameCall('scan',{token,checkpoint:linkSign,index:entry.index});
-            if(mounted){
-              try{sessionStorage.setItem(backendKey,entry.backend);}catch{}
-              if(!entry.complete)setNotice(entry.stamp?.won?'A secret gift was found!':entry.stamp?.previousRoute?'Checkpoint stamped. Live counts are unavailable, so the last route is still shown.':'Checkpoint stamped. The quieter route was checked again.');
-            }
-          }catch(error){
-            if(error.status!==409)throw error;
-            if(mounted){setWrong(linkSign);setNotice(mapView?'That isn’t the next checkpoint. Follow the footsteps to the next sign.':'That isn’t the next checkpoint. Follow the footsteps, or start a fresh round from this sign.');}
-          }
-        }
-      }
+      if(linkSign)entry=await applyScan(entry,linkSign,{
+        newRound:mapView&&!!initialStart,
+        announce:message=>{if(mounted)setNotice(message);},
+        rememberWrong:id=>{if(mounted)setWrong(id);}
+      });
       if(!mounted)return;
       setJourney(entry);cleanURL();
     }
@@ -186,7 +211,7 @@ function Game(){
         <label htmlFor="demo-label">Sign location</label><select id="demo-label" value={labelId} onChange={e=>setLabelId(e.target.value)}>
           {signs.map(n=><option value={n.id} key={n.id}>{labelFor(n)}</option>)}</select>
         {!mapView&&qr&&<div className="qr-box"><img src={qr} alt={'QR sign for '+labelFor(index.get(labelId))}/><a href={qr} download={labelId+'.png'} className="text-link">Download QR</a></div>}
-        <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
+        <button type="button" className="gold-button" disabled={busy||!validSign(labelId)} onClick={()=>mapView?scanHere(labelId):location.assign(tabletopScan(labelId))}>Scan selected QR <span aria-hidden="true">▦</span></button>
         {!mapView&&<button className="quiet-button print-button" onClick={printLabels} disabled={printing}>{printing?'Preparing signs…':'Print all demo signs'}</button>}
       </section>;
   return <div className={mapView?('parchment-game'+(tabletop?' tabletop-game':'')):'trail-home'}>
@@ -230,7 +255,7 @@ function Game(){
     </main>
     {mapView&&<div className="game-dock"><button className="gold-button" type="button" disabled={busy}
       onClick={()=>retry?location.reload():setScanMode(journey&&!journey.complete?'next':'start')}>{retry?'Retry':journey&&!journey.complete?'Check in':'Start'}</button></div>}
-    {scanMode&&<GameScanner mode={scanMode} tabletop={tabletop} onClose={()=>setScanMode(null)}/>}
+    {scanMode&&<GameScanner mode={scanMode} onClose={()=>setScanMode(null)} onScan={scanHere}/>}
     <div className="trail-print">{printable.map(([n,src])=><article key={n.id}><strong>{labelFor(n)}</strong><img src={src} alt=""/><span>{n.id}</span></article>)}</div>
   </div>;
 }

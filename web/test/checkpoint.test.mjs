@@ -36,3 +36,12 @@ test('printed labels still encode the original location URL, not a game page or 
   assert.equal(printedTrailURL('stall-24',origin),origin+'/?scan=stall-24');
   assert.equal(printedTrailURL('gate-stage',origin),origin+'/?scan=gate-stage');
 });
+
+test('the game extracts a location directly from printed links or location-only QR text',async()=>{
+  const {trailSignId}=await import('../src/checkpoint-link.js');
+  const same='https://market.example';
+  assert.equal(trailSignId(same+'/?scan=gate-north',same),'gate-north');
+  assert.equal(trailSignId('joulutori:stall-24',same),'stall-24');
+  assert.equal(trailSignId('joulutori:front-24',same),null);
+  assert.equal(trailSignId('https://outside.test/?scan=gate-north',same),null);
+});

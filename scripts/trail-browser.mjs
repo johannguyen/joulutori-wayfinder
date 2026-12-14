@@ -133,6 +133,7 @@ try {
   mapPhone.on('pageerror',error=>errors.push(error));
   await mapPhone.goto(origin+'/game.html');
   await mapPhone.getByRole('button',{name:'Start',exact:true}).tap();
+  await mapPhone.evaluate(()=>{window.mapStayedOpen=true;});
   const camera=mapPhone.getByRole('dialog',{name:'Scan a starting sign'});
   await camera.waitFor();
   const gameStart=mapPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
@@ -140,6 +141,7 @@ try {
   await camera.locator('input[type=file]').setInputFiles({name:'start.png',mimeType:'image/png',buffer:startImage});
   const phoneGame=await (await gameStart).json();
   assert.equal(phoneGame.marker,'gate-stage');
+  assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
   await mapPhone.getByRole('img',{name:/^Footsteps to/}).waitFor();
   assert.equal(await mapPhone.getByRole('button',{name:'Scan selected QR'}).count(),0);
   assert(await mapPhone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -155,12 +157,13 @@ try {
   await checkCamera.waitFor({state:'hidden'});
   await checkin.tap();
   const phoneNext=readPrivateTestState().sessions[phoneGame.token].legs[0].checkpoint;
-  const nextImage=await QRCode.toBuffer(origin+'/?scan='+phoneNext,{width:350});
+  const nextImage=await QRCode.toBuffer('joulutori:'+phoneNext,{width:350});
   const phoneScan=mapPhone.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
   await checkCamera.locator('input[type=file]').setInputFiles({name:'next.png',mimeType:'image/png',buffer:nextImage});
   assert.equal((await (await phoneScan).json()).marker,phoneNext);
   await mapPhone.getByText('1 checkpoint stamped').waitFor();
   await mapPhone.waitForURL(origin+'/game.html');
+  assert.equal(await mapPhone.evaluate(()=>window.mapStayedOpen),true);
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');
 } finally {await browser.close();}
