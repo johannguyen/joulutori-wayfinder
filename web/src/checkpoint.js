@@ -10,6 +10,7 @@ else if(view==='map'||view==='demo')get('back').href=view==='demo'?'/game.html?d
 
 const reader=createQrReader({
   video,
+  badCodeMessage:'That code does not match this Wayfinder site. Use a label printed from this web address.',
   onStatus:message=>{status.textContent=message;},
   onCode(code){
     const link=trail?trailScanLink(code,location.origin,trail,view):checkpointLink(code,location.origin,destination);

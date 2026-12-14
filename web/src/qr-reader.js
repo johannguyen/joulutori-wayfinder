@@ -1,7 +1,7 @@
 import jsQR from 'jsqr';
 
 // Frames stay on-device. Each reader owns and closes just its own video stream.
-export function createQrReader({video,onCode,onStatus}){
+export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is not a stall or gate sign for this game.'}){
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
   let stream,timer,attempt=0;
   const stop=()=>{
@@ -20,7 +20,7 @@ export function createQrReader({video,onCode,onStatus}){
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
     const match=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
     if(!match)return false;
-    if(!onCode(match.data)){onStatus('That QR is not a stall or gate sign for this game.');return false;}
+    if(!onCode(match.data)){onStatus(badCodeMessage);return null;}
     stop();
     return true;
   }
@@ -55,7 +55,7 @@ export function createQrReader({video,onCode,onStatus}){
     try{
       const img=new Image();img.src=url;await img.decode();
       if(mine!==attempt)return;
-      if(!scan(img,img.naturalWidth,img.naturalHeight))onStatus('No matching QR found. Try a closer photo without glare.');
+      if(scan(img,img.naturalWidth,img.naturalHeight)===false)onStatus('No matching QR found. Try a closer photo without glare.');
     }catch{if(mine===attempt)onStatus('Could not open this photo. Try a JPEG or PNG.');}
     finally{URL.revokeObjectURL(url);}
   }
