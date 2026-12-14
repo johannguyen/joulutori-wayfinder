@@ -71,6 +71,11 @@ services:
     build:
       context: .
       target: compare
+    depends_on:
+      rust:
+        condition: service_started
+      dotnet:
+        condition: service_started
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7990}:8080"
       - "${BIND_ADDRESS:-0.0.0.0}:${RUST_PORT:-7991}:7991"
