@@ -517,20 +517,11 @@ async fn gift_admin(
     payload: Result<Json<GiftRequest>, JsonRejection>,
 ) -> Response {
     let lowercase_hex = |c: u8| c.is_ascii_digit() || (b'a'..=b'f').contains(&c);
-    let Ok(key) = env::var("GIFT_STAFF_TOKEN") else {
-        return reply(StatusCode::SERVICE_UNAVAILABLE, json!({"error":"Staff redemption is not configured."}), None);
-    };
-    if !(32..=128).contains(&key.len()) || !key.bytes().all(lowercase_hex) {
-        return reply(StatusCode::SERVICE_UNAVAILABLE, json!({"error":"Staff redemption is not configured."}), None);
-    }
-    let expected = format!("Bearer {key}");
-    let supplied = headers.get(header::AUTHORIZATION).map(HeaderValue::as_bytes).unwrap_or_default();
-    let equal = supplied.len() == expected.len() && std::hint::black_box(
-        supplied.iter().zip(expected.bytes()).fold(0u8, |bits, (&a, b)| bits | (a ^ b))
-    ) == 0;
-    if !equal {
-        return reply(StatusCode::UNAUTHORIZED, json!({"error":"Staff key required."}), None);
-    }
+    let staff_key = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .unwrap_or_default();
     let Ok(Json(body)) = payload else {
         return reply(StatusCode::BAD_REQUEST, json!({"error":"Invalid gift QR."}), None);
     };
@@ -543,11 +534,15 @@ async fn gift_admin(
     if let Some(trail) = &app.trail {
         let result = timeout(Duration::from_secs(2), async {
             let client = trail.pool.get().await.ok()?;
-            let result = client.query_one("SELECT trail_gift_receipt($1::text,$2::boolean)", &[&receipt,&body.redeem]).await.ok()?;
+            let result = client.query_one("SELECT trail_gift_receipt($1::text,$2::boolean,$3::text)", &[&receipt,&body.redeem,&staff_key]).await.ok()?;
             Some(result.get::<_, Value>(0))
         }).await;
         if let Ok(Some(value)) = result {
-            return reply(StatusCode::OK, value, None);
+            return match value.get("status").and_then(Value::as_str) {
+                Some("disabled") => reply(StatusCode::SERVICE_UNAVAILABLE, json!({"error":"Staff redemption is not configured."}), None),
+                Some("unauthorized") => reply(StatusCode::UNAUTHORIZED, json!({"error":"Staff key required."}), None),
+                _ => reply(StatusCode::OK, value, None),
+            };
         }
     }
     reply(StatusCode::SERVICE_UNAVAILABLE, json!({"error":"Gift service is unavailable."}), None)

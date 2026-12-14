@@ -1,6 +1,8 @@
 """Initialize shared PostgreSQL and import old Docker state once, if present."""
 from decimal import Decimal, InvalidOperation
 import base64
+import hashlib
+import re
 import json
 import os
 from pathlib import Path
@@ -68,6 +70,10 @@ try:
     odds = str(odds_percent * 400)  # Internal draw scale; the setting is a percentage.
 except (InvalidOperation, ValueError):
     raise SystemExit("GIFT_ODDS must be a percentage from 0 to 100 (without %).")
+staff = os.environ.get("GIFT_STAFF_TOKEN", "")
+if staff and not re.fullmatch(r"[a-f0-9]{32,128}", staff):
+    raise SystemExit("GIFT_STAFF_TOKEN must contain 32–128 lowercase hex characters, or be empty.")
+staff_hash = f"decode('{hashlib.sha256(staff.encode('ascii')).hexdigest()}', 'hex')" if staff else "NULL"
 old = legacy_state(Path("/legacy"))
 import_sql = f"SELECT trail_import_legacy({json_literal(old)});" if old is not None else ""
-psql(f"BEGIN;\n{schema}\nSELECT trail_configure({market}, {cap}, {odds});\n{import_sql}\nCOMMIT;")
+psql(f"BEGIN;\n{schema}\nSELECT trail_configure({market}, {cap}, {odds});\nUPDATE trail_config SET staff_key_hash={staff_hash} WHERE singleton;\n{import_sql}\nCOMMIT;")

@@ -98,6 +98,8 @@ try {
       await staff.getByLabel(file).setInputFiles(exported);
       await staff.getByText('Ready to redeem.',{exact:true}).waitFor();
     }
+    const counter = async (staff, name) => Number(await staff.locator('[data-gift-stock="'+name+'"]').textContent());
+    const before = await Promise.all(['remaining','reserved','today','event'].map(name=>counter(staffA,name)));
     await Promise.all([staffA,staffB].map(staff=>staff.getByRole('button',{name:'Redeem gift',exact:true}).click()));
     const statuses=await Promise.all([staffA,staffB].map(async staff=>{
       const result=staff.getByText(/^(Redeemed\. Hand over|Already redeemed\. Do not hand over)/);
@@ -108,6 +110,9 @@ try {
     await staffA.getByLabel(file).setInputFiles(exported);
     await staffA.getByText('Already redeemed. Do not hand over another gift.',{exact:true}).waitFor();
     assert.equal(await staffA.getByRole('button',{name:'Redeem gift',exact:true}).count(),0);
+    const after = await Promise.all(['remaining','reserved','today','event'].map(name=>counter(staffA,name)));
+    assert.deepEqual(after, [before[0]-1,before[1]-1,before[2]+1,before[3]+1]);
+
     await staffA.getByLabel(file).setInputFiles({name:'invalid.png',mimeType:'image/png',
       buffer:await QRCode.toBuffer('joulutori-gift:v1:00000000-0000-0000-0000-000000000001')});
     await staffA.getByText('Gift QR not found.',{exact:true}).waitFor();

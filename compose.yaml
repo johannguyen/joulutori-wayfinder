@@ -45,6 +45,7 @@ services:
       PGPASSWORD: "${TRAIL_DB_PASSWORD:-wayfinder-local-demo}"
       GIFT_DAILY_CAP: "${GIFT_DAILY_CAP:-10}"
       GIFT_ODDS: "${GIFT_ODDS:-0.05}"
+      GIFT_STAFF_TOKEN: "${GIFT_STAFF_TOKEN:-}"
     volumes:
       - trail-state:/legacy:ro
   rust:
@@ -53,7 +54,6 @@ services:
       target: rust-runtime
     environment:
       TRAIL_DB_URL: "${TRAIL_DB_URL:-postgresql://wayfinder:${TRAIL_DB_PASSWORD:-wayfinder-local-demo}@db:5432/wayfinder}"
-      GIFT_STAFF_TOKEN: "${GIFT_STAFF_TOKEN:-}"
       CAMERA_URL: "http://camera:7983"
     depends_on:
       db-setup:
@@ -63,7 +63,6 @@ services:
       context: .
       target: dotnet-runtime
     environment:
-      GIFT_STAFF_TOKEN: "${GIFT_STAFF_TOKEN:-}"
       TRAIL_DB_URL: "${TRAIL_DB_URL:-postgresql://wayfinder:${TRAIL_DB_PASSWORD:-wayfinder-local-demo}@db:5432/wayfinder}"
       CAMERA_URL: "http://camera:7983"
     depends_on:
