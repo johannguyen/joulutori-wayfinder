@@ -7,6 +7,7 @@ import './trail.css';
 import './game-map.css';
 import {GameScanner} from './game-scanner.jsx';
 import {printedTrailURL} from './checkpoint-link.js';
+import {pairedFootprints,stopName} from './trail-map.js';
 
 const stateKey='joulutori.trail.token';
 const backendKey='joulutori-wayfinder.backend';
@@ -39,7 +40,7 @@ const scannerUrl=mode=>'/checkpoint.html?'+new URLSearchParams({trail:mode,...(m
 const tabletopScan=id=>'/game?'+new URLSearchParams({demo:'1',scan:id});
 const completionTitle='Congratulations, you found the mystery stall!';
 const giftWin='Congratulations, you won a gift!';
-const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : node?.name??'Unknown location';
+const labelFor=(node)=>node?.kind==='junction' ? node.name.replace(/^Aisle by stall /,'Trail sign by stall ') : stopName(node);
 async function gameCall(command,body) {
   const response=await fetch('/api/trail/'+command,body?{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(6000)
@@ -47,20 +48,6 @@ async function gameCall(command,body) {
   let payload;try{payload=await response.json();}catch{throw new Error('Secret Trail is unavailable. Try again shortly.');}
   if(!response.ok)throw Object.assign(new Error(payload.error??'Secret Trail is unavailable.'),{status:response.status});
   return payload;
-}
-function footprints(points){
-  const marks=[];
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],angle=Math.atan2(b.y-a.y,b.x-a.x);
-    const len=Math.hypot(b.x-a.x,b.y-a.y);
-    if(!len)continue;
-    const n=Math.max(1,Math.floor(len/16));
-    for(let j=0;j<n;j++){
-      const t=(j+.5)/n, off=marks.length%2===0?3:-3;
-      marks.push({side:off>0?1:-1,x:a.x+(b.x-a.x)*t-Math.sin(angle)*off,y:a.y+(b.y-a.y)*t+Math.cos(angle)*off,angle:angle*180/Math.PI+90});
-    }
-  }
-  return marks;
 }
 const MAP_W=1050, MAP_H=668;
 function focusBox(points,ratio){
@@ -75,7 +62,7 @@ function focusBox(points,ratio){
   return [x,y,w,h];
 }
 function TrailMap({state,index}){
-  const [aspect,setAspect]=useState(1.25);
+  const [aspect,setAspect]=useState(1.25),[pairIndex,setPairIndex]=useState(0);
   const svg=useRef(null);
   useEffect(()=>{
     const node=svg.current;
@@ -89,9 +76,24 @@ function TrailMap({state,index}){
   },[]);
   const from=index.get(state?.position), targetNode=index.get(state?.next?.checkpoint);
   const pts=state?.next?.points??[];
-  const to=pts.at(-1);
-  const marks=footprints(pts), cadence=Math.min(145,2100/Math.max(1,marks.length));
-  const box=focusBox(pts.length?[...pts,...(from?[from]:[])]:from?[from]:[],aspect);
+  const to=targetNode??pts.at(-1);
+  const pairs=useMemo(()=>pairedFootprints(pts),[pts]);
+  const pairCount=pairs.length;
+  useEffect(()=>{
+    if(pairCount<2)return;
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer;
+    function play(){
+      clearInterval(timer);
+      if(motion.matches){setPairIndex(0);return;}
+      timer=setInterval(()=>setPairIndex(i=>(i+1)%pairCount),380);
+    }
+    play();
+    motion.addEventListener('change',play);
+    return()=>{clearInterval(timer);motion.removeEventListener('change',play);};
+  },[pairCount]);
+  const marks=pairs[pairIndex]??[];
+  const box=focusBox(pts.length?[...pts,...(from?[from]:[]),...(to?[to]:[])]:from?[from]:[],aspect);
   const line=pts.map(p=>p.x+','+p.y).join(' ');
   return <svg ref={svg} className="game-map" viewBox={box.join(' ')} role="img"
     aria-label={to?'Footsteps to '+labelFor(targetNode):state?.complete?'Arrival checkpoint':'Keskustori Christmas market map'}
@@ -99,15 +101,18 @@ function TrailMap({state,index}){
     <image className="market-image" href={mapImage} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" aria-hidden="true"/>
     {pts.length>1&&<>
       <polyline data-current-leg points={line} fill="none" stroke="#fff9df" strokeWidth="10" opacity=".94" strokeLinejoin="round" strokeLinecap="round"/>
-      <polyline points={line} fill="none" stroke="#564224" strokeWidth="1.25" strokeDasharray="2 7" strokeLinejoin="round"/>
       {marks.map(({x,y,angle,side},i)=><g key={i} className="shoeprint" transform={'translate('+x+' '+y+') rotate('+angle+')'}
-        style={{'--step-delay':i*cadence+'ms','--walk-cycle':marks.length*cadence+1800+'ms'}} fill="#302115" aria-hidden="true">
+        fill="#21150b" aria-hidden="true">
         <g transform={'scale('+(side*.75)+' .75)'}><path d="M-1.6 1.1c-1.4-2.2-2-4.1-1.1-6C-1.4-7.9 2.2-8 3.2-5.5c.8 2-.4 3.9-1 6.6zM-1.2 2.4l3.2.2-.3 2.1c-.2 1.4-3 1.3-3.1-.1z"/>
           <path d="M-2.6-4.8h5.3m-5.1 2.2h4.5" stroke="#f0d7a1" strokeWidth=".55" opacity=".56"/></g>
       </g>)}
     </>}
     {from&&<g transform={'translate('+from.x+' '+from.y+')'}><circle r="9" fill="#204b3a" stroke="#fff9e6" strokeWidth="2"/><circle r="2" fill="#fff9e6"/><text className="map-pin-label" y="24" textAnchor="middle" fill="#173629" fontWeight="bold" fontSize="12">YOU</text></g>}
-    {to&&<g transform={'translate('+to.x+' '+to.y+')'}><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="#8d422b" stroke="#fff9e6" strokeWidth="2"/><text className="map-pin-label" y="-15" textAnchor="middle" fill="#4c2418" fontSize="12" fontWeight="bold">NEXT</text></g>}
+    {to&&<g data-next-stop={state.next.checkpoint} className="next-stop-marker"
+      transform={'translate('+to.x+' '+to.y+')'} aria-hidden="true">
+      <circle className="next-stop-blink" r="13" fill="none" stroke="#8c2c14" strokeWidth="3"/>
+      <circle r="5.5" fill="#8c2c14" stroke="#fff9e6" strokeWidth="2"/>
+    </g>}
   </svg>;
 }
 function Game(){
@@ -271,25 +276,18 @@ function Game(){
   if(mapView){
     const active=journey&&!journey.complete;
     const status=/^(Round started|Checkpoint stamped\. The quieter|Trail complete|New round)/.test(notice)?'':notice;
-    const heading=journey?.complete?completionTitle:active?labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
-    const stamp=journey?`${journey.index} ${journey.index===1?'checkpoint':'checkpoints'} stamped`:'';
+    const heading=journey?.complete?completionTitle:active?'Go to '+labelFor(next):busy?'Opening the trail…':'Scan a starting sign';
     function openDemo(){
       if(localhost)setLabelId(journey?.next?.checkpoint??journey?.marker??'gate-kauppakatu');
       demoDrawer.current.showModal();
     }
     return <div className="parchment-game">
       <main className="game-stage">
-        <section className="game-target" data-leg-index={journey?.index} data-next-checkpoint={journey?.next?.checkpoint}>
-          <div className="game-heading">
+        <section className="map-card-trail" aria-label="Current trail leg" data-leg-index={journey?.index} data-next-checkpoint={journey?.next?.checkpoint}>
+          <header className="game-target game-heading">
             <h1>{heading}</h1>
             <button type="button" className="demo-toggle" onClick={openDemo} aria-label="Demo &amp; setup" title="Demo &amp; setup">⋯</button>
-          </div>
-          {(!journey||active&&journey.index===0)&&<p className="game-hint">{active
-            ? 'Follow the footprints, then tap Check in at the next sign.'
-            : 'Tap Start and scan any stall or gate QR.'}</p>}
-          {tabletop&&stamp&&<p className="stamp-progress">{stamp}</p>}
-        </section>
-        <section className="map-card-trail" aria-label="Current trail leg">
+          </header>
           <TrailMap key={journey?journey.token+':'+journey.index:'idle'} state={journey} index={index}/>
         </section>
         <div className="game-dock">
@@ -326,10 +324,7 @@ function Game(){
           <a className="gold-button" href={scannerUrl('start')}>Scan a start QR <span aria-hidden="true">▦</span></a>
         </section>:<section className="trail-card" data-next-checkpoint={journey.next?.checkpoint}>
           <p className="kicker">{journey.complete?'TRAIL COMPLETE':'NEXT CHECKPOINT · '+(journey.index+1)}</p>
-          <h2>{journey.complete?'You found '+labelFor(index.get(journey.destination))+'!':journey.next?.mystery?'Mystery stall':labelFor(next)}</h2>
-          <p>{journey.complete?'You followed the trail to its secret destination.':
-            journey.next?.mystery?`Follow the last footprints, then look ${journey.next.approach} for the stall’s QR. Scan it to reveal where the trail ends.`:
-            journey.next?.meters+' m to the '+(next?.kind==='gate'?'gate':'stall')+' sign'}</p>
+          <h2>{journey.complete?completionTitle:'Go to '+labelFor(next)}</h2>
           <p className="stamp-progress">✦ {journey.index} {journey.index===1?'checkpoint':'checkpoints'} stamped</p>
           {journey.earned?.map(gift=><div key={gift.code} className="gift" role="status"><strong>✦ {gift.name}</strong><p>Demo prize code: <b>{gift.code}</b>. No real redemption.</p></div>)}
           {journey.complete?<><button className="gold-button" onClick={()=>replay(journey.marker)} disabled={busy}>Play again from here <span aria-hidden="true">→</span></button>
