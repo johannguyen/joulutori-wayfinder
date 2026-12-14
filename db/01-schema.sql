@@ -5,13 +5,13 @@ CREATE TABLE IF NOT EXISTS trail_config (
     gift_odds numeric NOT NULL CHECK (gift_odds BETWEEN 0 AND 40000)
 );
 
-DO $
+DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid='trail_config'::regclass
         AND attname='gift_odds' AND atttypid='integer'::regtype) THEN
         ALTER TABLE trail_config ALTER COLUMN gift_odds TYPE numeric;
     END IF;
-END $;
+END $$;
 
 CREATE TABLE IF NOT EXISTS trail_nodes (
     id text PRIMARY KEY, kind text NOT NULL, x double precision NOT NULL, y double precision NOT NULL
