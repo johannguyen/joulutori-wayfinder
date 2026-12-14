@@ -20,6 +20,12 @@ const post=async(origin,command,body,{cookie,preferred}={})=>{
 const docker=(...args)=>execFileSync('docker',['compose',...args],{stdio:'inherit'});
 const success=result=>{assert.equal(result.status,200,JSON.stringify(result.data));return result.data;};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function hasIntermediate(token){
+  assert.match(token,/^[a-f0-9]{48}$/);
+  const sql="SELECT jsonb_array_length(state->'legs')>1 FROM trail_rounds WHERE token='"+token+"'";
+  return execFileSync('docker',['compose','exec','-T','db','psql','-XAt','-U','wayfinder','-d','wayfinder','-c',sql],
+    {encoding:'utf8'}).trim()==='t';
+}
 async function healthy(origin){
   for(let n=0;n<40;n++){
     try { if((await fetch(origin+'/health',{signal:AbortSignal.timeout(500)})).ok)return; } catch {}
@@ -31,7 +37,14 @@ for(const [primary,alternate,origin,other] of [
   ['rust','dotnet',rust,dotnet],['dotnet','rust',dotnet,rust],
 ]){
   await Promise.all([healthy(origin),healthy(other)]);
-  const started=await post(origin,'start',{start:'gate-kauppakatu'},{preferred:alternate});
+  let started;
+  for(let i=0;i<10;i++){
+    const candidate=await post(origin,'start',{start:'gate-kauppakatu'},{preferred:alternate});
+    const fixture=success(candidate);
+    if(hasIntermediate(fixture.token)){started=candidate;break;}
+    await post(origin,'leave',{token:fixture.token},{cookie:candidate.cookie});
+  }
+  assert(started,'Could not create an intermediate check-in fixture');
   const initial=success(started), options={cookie:started.cookie,preferred:primary};
   assert.equal(initial.backend,primary);
   assert.equal(success(await post(other,'resume',{token:initial.token},options)).token,initial.token);
