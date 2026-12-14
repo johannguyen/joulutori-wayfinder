@@ -1,9 +1,18 @@
 import jsQR from 'jsqr';
 
+interface QrReaderOptions {
+  video: HTMLVideoElement;
+  onCode(code: string): boolean;
+  onStatus(message: string): void;
+  badCodeMessage?: string;
+}
+
 // Frames stay on-device. Each reader owns and closes just its own video stream.
-export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is not a stall or gate sign for this game.'}){
+export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is not a stall or gate sign for this game.'}: QrReaderOptions){
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
-  let stream,timer,attempt=0;
+  let stream: MediaStream | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let attempt=0;
   const stop=()=>{
     attempt++;
     clearInterval(timer);
@@ -12,8 +21,8 @@ export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is
     video.srcObject=null;
     video.hidden=true;
   };
-  function scan(source,w,h){
-    if(!w||!h)return false;
+  function scan(source: CanvasImageSource,w: number,h: number){
+    if(!ctx||!w||!h)return false;
     const scale=Math.min(1,1000/Math.max(w,h));
     canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     ctx.drawImage(source,0,0,canvas.width,canvas.height);
@@ -45,7 +54,7 @@ export function createQrReader({video,onCode,onStatus,badCodeMessage='That QR is
       },180);
     }catch{if(mine===attempt){stop();onStatus('Camera unavailable or permission denied. Try a QR photo.');}}
   }
-  async function photo(file){
+  async function photo(file?: File){
     if(!file)return;
     stop();
     const mine=attempt;

@@ -1,12 +1,15 @@
-import {checkpointLink,trailScanLink} from './checkpoint-link.js';
-import {createQrReader} from './qr-reader.js';
+import {checkpointLink,trailScanLink} from '../../services/checkpoint-links.ts';
+import {createQrReader} from '../../services/qr-reader.ts';
 
-const get=id=>document.getElementById(id);
-const video=get('video'), status=get('status'), open=get('open'), stop=get('stop');
+import { required } from '../../dom.ts';
+
+const video=required('#video', HTMLVideoElement), status=required('#status', HTMLElement);
+const open=required('#open', HTMLButtonElement), stop=required('#stop', HTMLButtonElement);
+const back=required('#back', HTMLAnchorElement), photo=required('#photo', HTMLInputElement);
 const query=new URLSearchParams(location.search);
 const destination=query.get('to'), trail=query.get('trail'), view=query.get('view');
-if(!trail)get('back').href='/planner.html';
-else if(view==='map'||view==='demo')get('back').href=view==='demo'?'/game?demo=1':'/game';
+if(!trail)back.href='/planner.html';
+else if(view==='map'||view==='demo')back.href=view==='demo'?'/game?demo=1':'/game';
 
 const reader=createQrReader({
   video,
@@ -26,8 +29,7 @@ open.addEventListener('click',async ()=>{
 });
 stop.addEventListener('click',()=>{reader.stop();status.textContent='Camera stopped.';open.disabled=false;stop.hidden=true;});
 addEventListener('pagehide',reader.stop);
-get('photo').addEventListener('change',async event=>{
-  const input=event.currentTarget;
-  await reader.photo(input.files?.[0]);
-  input.value='';open.disabled=false;stop.hidden=true;
+photo.addEventListener('change',async ()=>{
+  await reader.photo(photo.files?.[0]);
+  photo.value='';open.disabled=false;stop.hidden=true;
 });

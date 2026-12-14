@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {footprints,stopName} from '../src/trail-map.js';
+import {footprints,stopName} from '../src/services/trail-map.ts';
 
 test('the full trail alternates left/right prints and walks both sides of a turn',()=>{
   const trail=footprints([{x:0,y:0},{x:0,y:0},{x:48,y:0},{x:48,y:48}]);
