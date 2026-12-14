@@ -76,9 +76,9 @@ try {
     const final=i===walk.legs.length-1, id=walk.legs[i].checkpoint;
     assert.match(id,/^(stall-|gate-)/);
     if(final){
-      await page.getByRole('heading',{name:'Mystery stall',exact:true}).waitFor();
-      assert.equal(await marker.count(),0);
-      assert.equal(await page.getByText(actual.to.replace('-',' '),{exact:true}).count(),0);
+      await marker.waitFor();
+      assert.equal(await marker.getAttribute('data-next-checkpoint'),id);
+      assert.equal(await page.getByRole('heading',{name:'Trail complete',exact:true}).count(),0);
     }
     const scanned=page.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
     await page.goto(origin+'/?scan='+id);
@@ -86,8 +86,8 @@ try {
     assert.equal(response.status(),200);
     const step=await response.json();
     if(final){
-      assert.equal(step.destination,actual.to);
-      await page.getByRole('heading',{name:'You found '+actual.to.replace('stall-','Stall ')+'!'}).waitFor();
+      assert.equal(step.marker,actual.to);assert.equal(step.destination,undefined);
+      await page.getByRole('heading',{name:'Trail complete',exact:true}).waitFor();
       arrived=true;break;
     }else{
       checkHidden(step);assert.equal(step.stamp.routeRefreshed,true);
@@ -193,17 +193,36 @@ try {
   const fakeScan=picker.getByRole('button',{name:'Scan selected QR'});
   await menu.tap();
   await picker.waitFor();
-  await selected.selectOption('gate-kauppakatu');
+  await selected.selectOption('stall-4');
   const testStarted=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
   await fakeScan.tap();
-  let view=await (await testStarted).json();
-  assert.equal(view.marker,'gate-kauppakatu');
+  const old=await (await testStarted).json();
+  assert.equal(old.marker,'stall-4');
+  await picker.waitFor({state:'hidden'});
+  await menu.tap();
+  localPhone.once('dialog',dialog=>dialog.accept());
+  const left=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/leave'));
+  await picker.getByRole('button',{name:'Leave trail'}).tap();
+  assert.deepEqual(await (await left).json(),{left:true});
+  await picker.waitFor({state:'hidden'});
+  await localPhone.getByRole('heading',{name:'Scan a starting sign'}).waitFor();
+  assert(!readPrivateTestState().sessions[old.token]);
+  await menu.tap();
+  await picker.waitFor();
+  assert.equal(await selected.inputValue(),'gate-kauppakatu');
+  await selected.selectOption('stall-4');
+  const restarted=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/start'));
+  await fakeScan.tap();
+  let view=await (await restarted).json();
+  assert.equal(view.marker,'stall-4');
+  assert.equal(view.index,0);
+  assert.notEqual(view.token,old.token);
   await picker.waitFor({state:'hidden'});
   assert.equal(new URL(localPhone.url()).search,'');
   for(let n=0;!view.complete&&n<60;n++){
     await menu.tap();
     await picker.waitFor();
-    assert.equal(await selected.inputValue(),view.next.mystery?'test-mystery':view.next.checkpoint);
+    assert.equal(await selected.inputValue(),view.next.checkpoint);
     const testScan=localPhone.waitForResponse(r=>r.url().endsWith('/api/trail/scan'));
     await fakeScan.tap();
     const res=await testScan;
@@ -212,9 +231,8 @@ try {
     await picker.waitFor({state:'hidden'});
   }
   assert(view.complete);
-  assert.equal(view.stamp.testFinish,true);
-  assert.equal(view.stamp.won,false);
-  await localPhone.getByRole('heading',{name:'You found '+view.destination.replace('stall-','Stall ')+'!'}).waitFor();
+  assert.equal(view.destination,undefined);
+  await localPhone.getByRole('heading',{name:'Trail complete',exact:true}).waitFor();
   }
   assert.deepEqual(errors,[]);
   console.log('Mystery Trail: tabletop scan, animated parchment map, mobile Start/Check in and QR photo, hidden arrival and replay.');

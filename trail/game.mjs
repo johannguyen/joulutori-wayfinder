@@ -7,9 +7,6 @@ const tokenPattern=/^[a-f0-9]{48}$/;
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 export const emptyState=(day,carry=0,sessions={})=>({day,carry,sessions,visited:{},gifts:{}});
 const elapsedDays=(a,b)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
-const heading=(a,b)=>['east','southeast','south','southwest','west','northwest','north','northeast'][
-  (Math.round(Math.atan2(b.y-a.y,b.x-a.x)/(Math.PI/4))+8)%8
-];
 
 export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>randomInt(40000),pick=randomInt,load,save}){
   const version=graph.layoutVersion??2;
@@ -68,15 +65,15 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
     return legs;
   }
   function view(s,t,j,replayed=false){
-    const leg=j.legs[j.index], complete=!leg, final=!!leg&&j.index===j.legs.length-1;
+    const leg=j.legs[j.index], complete=!leg;
+    // The final sign is just the current checkpoint. Never flag it or send the destination.
     const next=leg&&{
-      // Do not expose the final stall ID or coordinate before the arrival scan.
-      ...(final?{mystery:true,approach:heading(nodes.get(leg.points.at(-2)),nodes.get(leg.anchor))}:{checkpoint:leg.checkpoint}),
-      points:(final?leg.points.slice(0,-1):leg.points).map(id=>{const {x,y}=nodes.get(id);return {x,y};}),
+      checkpoint:leg.checkpoint,
+      points:leg.points.map(id=>{const {x,y}=nodes.get(id);return {x,y};}),
       meters:leg.meters
     };
     const earned=browserGifts(s,j.player);
-    return {token:t,...(complete?{destination:j.to}:{}),marker:j.index===0?j.start:j.legs[j.index-1].checkpoint,
+    return {token:t,marker:j.index===0?j.start:j.legs[j.index-1].checkpoint,
       position:j.index===0?j.start:j.legs[j.index-1].anchor,
       index:j.index,next:next??null,cameraAt:j.cameraAt??null,stamp:j.history[j.index-1]??null,complete,backend:j.backend,
       ...(earned.length?{earned}:{}),replayed};
@@ -107,17 +104,14 @@ export function createGame(graph,{cap=10,odds=10,now=()=>new Date(),roll=()=>ran
       });
     },
     resume({token,player}){const s=current();return view(s,token,session(s,token,player));},
-    finishTest({token,index,player}){
-      const s=current(), j=session(s,token,player);
-      if(index===j.index-1&&j.history[index]?.testFinish===true)return view(s,token,j,true);
-      if(!Number.isInteger(index)||index<0||index!==j.index||index!==j.legs.length-1)
-        throw fail(409,'The mystery QR is not the next stop.');
+    leave({token,player}){
+      if(typeof token!=='string'||!tokenPattern.test(token))throw fail(400,'Invalid trail.');
+      const s=current();
+      if(!s.sessions[token])return {left:true};
+      session(s,token,player);
       return update(next=>{
-        const walk=session(next,token,player);
-        // This is a practice arrival, not a verified QR scan or gift entry.
-        walk.history.push({checkpoint:walk.legs[index].checkpoint,won:false,routeRefreshed:false,testFinish:true});
-        walk.index++;
-        return view(next,token,walk);
+        delete next.sessions[token];
+        return {left:true};
       });
     },
     prepareScan({token,checkpoint,index,player}){

@@ -22,12 +22,14 @@ test('only on-route stall/gate signs are accepted; reveal destination only at ar
   assert.throws(()=>game.scan(scan(a,1,'stall-2',0)),{status:409});
   assert.throws(()=>game.scan(scan(a,2,'stall-1',0)),{status:404});
   const first=game.scan(scan(a,1,'stall-1',0));assert.equal(first.stamp.won,true);
-  assert.equal(first.next.mystery,true);assert.equal(first.next.checkpoint,undefined);assert.equal(first.destination,undefined);
-  assert.deepEqual(first.next.points.at(-1),{x:180,y:45});
+  assert.equal(first.next.checkpoint,'stall-2');assert.equal(first.destination,undefined);
+  assert.deepEqual(Object.keys(first.next).sort(),Object.keys(a.next).sort());
+  assert.equal(first.complete,false);
+  assert.deepEqual(first.next.points.at(-1),{x:180,y:50});
   assert.equal(game.scan(scan(a,1,'stall-1',0)).replayed,true);
   game=createGame(graph,dependencies);
   assert.equal(game.resume({token:a.token,player:player(1)}).earned[0].code,first.earned[0].code);
-  const arrive=game.scan(scan(a,1,'stall-2',1));assert.equal(arrive.complete,true);assert.equal(arrive.destination,'stall-2');
+  const arrive=game.scan(scan(a,1,'stall-2',1));assert.equal(arrive.complete,true);assert.equal(arrive.marker,'stall-2');assert.equal(arrive.destination,undefined);
   const replay=game.start({player:player(1),start:'stall-2',to:'stall-1',path:['stall-2','front-2','front-1','stall-1'],backend:'dotnet'});
   assert.notEqual(replay.token,a.token);assert.equal(replay.destination,undefined);
 });
@@ -84,11 +86,11 @@ test('reroute starts at the reached stall frontage, keeps the destination secret
   const a=game.start(input(1));const current=scan(a,1,'stall-1',0);
   assert.deepEqual(game.prepareScan(current),{start:'front-1',to:'stall-2',preferred:'rust'});
   const next=game.scan({...current,rerouteAttempted:true,route:{path:['front-1','front-2','stall-2'],backend:'dotnet'}});
-  assert.equal(next.stamp.routeRefreshed,true);assert.equal(next.backend,'dotnet');assert.equal(next.next.mystery,true);
+  assert.equal(next.stamp.routeRefreshed,true);assert.equal(next.backend,'dotnet');assert.equal(next.next.checkpoint,'stall-2');
   assert.equal(next.destination,undefined);assert.equal(game.prepareScan(current),null);
   assert.equal(game.scan(current).replayed,true);
   const c=game.start(input(2));const fallback=game.scan({...scan(c,2,'stall-1',0),rerouteAttempted:true});
-  assert.equal(fallback.stamp.previousRoute,true);assert.equal(fallback.next.mystery,true);
+  assert.equal(fallback.stamp.previousRoute,true);assert.equal(fallback.next.checkpoint,'stall-2');
 });
 test('checkpoint count varies near 30% and uses unique signed points on the path',()=>{
   const points=[{id:'gate-start',kind:'gate',x:0,y:0}];
@@ -135,22 +137,21 @@ test('fresh MQTT captures are fetched for every leg and shared unchanged on fail
   assert.equal(requests.at(-1)[1].areas,null);
 });
 
-test('localhost test arrival reveals the mystery only at the final stop and does not enter the gift draw',()=>{
-  let saved,rolls=0;
-  const game=createGame(graph,{pick:()=>0,roll:()=>{rolls++;return 39999;},load:()=>saved,save:s=>{saved=s;}});
+test('leaving deletes only the owned round and starting at the same sign makes a new round',()=>{
+  let saved;
+  const game=createGame(graph,{cap:2,odds:40000,pick:()=>0,roll:()=>0,load:()=>saved,save:s=>{saved=s;}});
   const first=game.start(input(1));
-  assert.throws(()=>game.finishTest({token:first.token,player:player(1),index:0}),{status:409});
-  const final=game.scan(scan(first,1,'stall-1',0));
-  assert.equal(final.next.mystery,true);
-  assert.equal(final.destination,undefined);
-  assert.throws(()=>game.finishTest({token:final.token,player:player(2),index:1}),{status:404});
-  const visited=structuredClone(saved.visited),before=rolls;
-  const done=game.finishTest({token:final.token,player:player(1),index:1});
-  assert.equal(done.complete,true);
-  assert.equal(done.destination,input(1).to);
-  assert.equal(done.stamp.testFinish,true);
-  assert.equal(done.stamp.won,false);
-  assert.deepEqual(saved.visited,visited);
-  assert.equal(rolls,before);
-  assert.equal(game.finishTest({token:final.token,player:player(1),index:1}).replayed,true);
+  assert.equal(game.scan(scan(first,1,'stall-1',0)).earned.length,1);
+  assert.throws(()=>game.leave({token:first.token,player:player(2)}),{status:404});
+  assert.equal(game.existing({start:input(1).start,player:player(1)}).token,first.token);
+  const oldGifts=structuredClone(saved.gifts),oldVisits=structuredClone(saved.visited);
+  assert.deepEqual(game.leave({token:first.token,player:player(1)}),{left:true});
+  assert.deepEqual(game.leave({token:first.token,player:player(1)}),{left:true});
+  assert.equal(game.existing({start:input(1).start,player:player(1)}),null);
+  assert.throws(()=>game.resume({token:first.token,player:player(1)}),{status:404});
+  assert.deepEqual(saved.gifts,oldGifts);
+  assert.deepEqual(saved.visited,oldVisits);
+  const restarted=game.start(input(1));
+  assert.notEqual(restarted.token,first.token);assert.equal(restarted.index,0);
+  assert.equal(game.scan(scan(restarted,1,'stall-1',0)).earned.length,1);
 });

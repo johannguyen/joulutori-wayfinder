@@ -31,7 +31,7 @@ function browserId(req,res){
 }
 const server=createServer(async(req,res)=>{
   try{
-    const route=/^\/api\/trail\/(start|resume|scan)$/.exec(req.url);
+    const route=/^\/api\/trail\/(start|resume|scan|leave)$/.exec(req.url);
     if(!route||req.method!=='POST')return json(res,404,{error:'Unknown trail endpoint'});
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return json(res,415,{error:'Use application/json'});
     let body='', bytes=0;
@@ -47,10 +47,7 @@ const server=createServer(async(req,res)=>{
       return json(res,200,game.start({...plan,player,force}));
     }
     if(route[1]==='resume')return json(res,200,game.resume({...input,player}));
-    if(input.testFinish===true){
-      if(req.headers['x-trail-local-test']!=='1')return json(res,403,{error:'Test arrival is only available on localhost.'});
-      return json(res,200,game.finishTest({token:input.token,index:input.index,player}));
-    }
+    if(route[1]==='leave')return json(res,200,game.leave({token:input.token,player}));
     const point=game.prepareScan({...input,player});
     let refreshedRoute;
     if(point){try{refreshedRoute=await planner.route({...point,mode});}catch{ /* Use the last valid route if routing is temporarily unavailable. */ }}
