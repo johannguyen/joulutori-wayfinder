@@ -38,7 +38,7 @@ USER 10001:10001
 EXPOSE 7992
 ENTRYPOINT ["dotnet","Wayfinder.dll"]
 
-FROM nginx:1.28-alpine AS compare
+FROM nginx:1.30.9-alpine AS compare
 COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend /src/web/dist /usr/share/nginx/html
 EXPOSE 8080
