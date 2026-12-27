@@ -7,6 +7,9 @@ export function makeCombo(input: HTMLInputElement, list: HTMLUListElement, items
   let options: MarketNode[] = [];
   let active = -1;
   let opened = false;
+  const lifetime = new AbortController();
+  const {signal} = lifetime;
+  let blurTimer: ReturnType<typeof setTimeout> | undefined;
 
   function choose(node: MarketNode, notify = true) {
     selected = node;
@@ -54,9 +57,12 @@ export function makeCombo(input: HTMLInputElement, list: HTMLUListElement, items
     input.removeAttribute('aria-activedescendant');
   }
 
-  input.addEventListener('input', () => { selected = null; show(); });
-  input.addEventListener('click', () => { if (!opened) show(); });
-  input.addEventListener('blur', () => { setTimeout(() => { if (!input.matches(':focus')) close(); }, 120); });
+  input.addEventListener('input', () => { selected = null; show(); }, {signal});
+  input.addEventListener('click', () => { if (!opened) show(); }, {signal});
+  input.addEventListener('blur', () => {
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => { if (!input.matches(':focus')) close(); }, 120);
+  }, {signal});
   input.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -73,10 +79,11 @@ export function makeCombo(input: HTMLInputElement, list: HTMLUListElement, items
     } else if (event.key === 'Tab') {
       close();
     }
-  });
+  }, {signal});
 
   return {
     choose,
+    dispose(){lifetime.abort();clearTimeout(blurTimer);list.replaceChildren();close();},
     get() {
       if (selected) return selected;
       const matches = filteredPlaces(items, input.value);

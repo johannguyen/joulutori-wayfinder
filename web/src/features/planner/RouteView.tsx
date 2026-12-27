@@ -1,6 +1,5 @@
 import type { Market, MarketEdge, MarketNode, PlannedRoute, RouteKind } from '../../models/market.ts';
 import marketMap from '../../../assets/joulutori-2026.webp';
-import { createPortal } from 'react-dom';
 import { displayName, stallNumber } from '../../services/market-routing.ts';
 
 type Selection = { current: string | null; origin: string | null; destination: string | null };
@@ -31,15 +30,6 @@ export interface DirectionsData {
   stale?: boolean;
   remaining?: Array<{step: number; instruction: string; length: string}>;
 }
-type ViewProps = {
-  mounts: Record<'choices' | 'map' | 'directions', HTMLElement>;
-  map: MarketMapProps;
-  choices: RouteChoice[];
-  directions: DirectionsData | null;
-  onChoose(kind: RouteKind): void;
-  onAdvance(): void;
-};
-
 const gateLabels: Record<string, string> = {
   'gate-kauppakatu': 'Kauppakatu', 'gate-raatihuone': 'Raatihuone',
   'gate-north': 'North gate', 'gate-stage': 'Stage gate',
@@ -65,7 +55,7 @@ function Place({node: n, current, origin, destination}: PlaceProps) {
   </g>;
 }
 
-function MarketMap({graph, nodes, edges, route, kind, current, origin, destination, nextCheckpoint, stale, description}: MarketMapProps) {
+export function MarketMap({graph, nodes, edges, route, kind, current, origin, destination, nextCheckpoint, stale, description}: MarketMapProps) {
   function line(edge: MarketEdge | undefined, className: string) {
     if (!edge) return null;
     const a = nodes.get(edge.a);
@@ -105,7 +95,7 @@ function MarketMap({graph, nodes, edges, route, kind, current, origin, destinati
   </svg>;
 }
 
-function RouteChoices({choices, onChoose}: { choices: RouteChoice[]; onChoose(kind: RouteKind): void }) {
+export function RouteChoices({choices, onChoose}: { choices: RouteChoice[]; onChoose(kind: RouteKind): void }) {
   return <div id="route-options" className="route-options" role="group" aria-label="Route choices" hidden={!choices.length}>
     {choices.map(({kind, title, length, note, selected}) =>
       <button key={kind} type="button" className={'route-choice ' + kind} aria-pressed={selected} onClick={() => onChoose(kind)}>
@@ -115,7 +105,7 @@ function RouteChoices({choices, onChoose}: { choices: RouteChoice[]; onChoose(ki
   </div>;
 }
 
-function Directions({directions, advance}: { directions: DirectionsData | null; advance(): void }) {
+export function Directions({directions, advance}: { directions: DirectionsData | null; advance(): void }) {
   const {step, title, instruction, details, arrived, stale, remaining} = directions ?? {};
   return <>
     <p className="empty-note" id="directions-empty" hidden={!!directions}>Choose a destination first. The route updates from the last point you confirm.</p>
@@ -134,10 +124,3 @@ function Directions({directions, advance}: { directions: DirectionsData | null; 
   </>;
 }
 
-export function RouteView({mounts, map, choices, directions, onChoose, onAdvance}: ViewProps) {
-  return <>
-    {createPortal(<RouteChoices choices={choices} onChoose={onChoose} />, mounts.choices)}
-    {createPortal(<MarketMap {...map} />, mounts.map)}
-    {createPortal(<Directions directions={directions} advance={onAdvance} />, mounts.directions)}
-  </>;
-}
