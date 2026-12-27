@@ -2,14 +2,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import QRCode from 'qrcode';
 import { element, required } from '../../dom.ts';
-import type { Market, MarketEdge, MarketNode, PlannedRoute, RouteKind, RoutePath, Scenario, WalkingLeg } from '../../models/market.ts';
+import type { Market, MarketEdge, MarketNode, PlannedRoute, RouteKind, Scenario } from '../../models/market.ts';
 import { plannerStartURL } from '../../services/checkpoint-links.ts';
 import { connect, isScenario, validMarket, validPathForMap } from '../../services/planner-api.ts';
 import type { PlannerRequest } from '../../services/planner-api.ts';
-import { comparePlaces, displayName, nodeDirection, placeLabel, turnDirection, walkingLegs } from '../../services/market-routing.ts';
+import { comparePlaces, displayName, placeLabel, walkingLegs } from '../../services/market-routing.ts';
 import { makeCombo } from './PlacePicker.ts';
 import { RouteView } from './RouteView.tsx';
-import type { DirectionsData, RouteChoice } from './RouteView.tsx';
+import type { RouteChoice } from './RouteView.tsx';
+import { getDirections } from './routeDirections.ts';
 import './planner.css';
 
 const ui = {
@@ -92,36 +93,6 @@ function chooseRoute(kind: RouteKind) {
   paint();
 }
 
-function instruction(routePath: RoutePath, {from, to}: WalkingLeg) {
-  const here = state.index.get(routePath.nodes[from]);
-  const next = state.index.get(routePath.nodes[from + 1]);
-  const previousId = from === 0 ? state.incoming : routePath.nodes[from - 1];
-  const previous = previousId ? state.index.get(previousId) : undefined;
-  const target = state.index.get(routePath.nodes[to]);
-  const label = target?.kind === 'stall' ? placeLabel(target) : displayName(target);
-  const direction = nodeDirection(here, next);
-  if (!previous) return `Head ${direction || 'onward'} to ${label}`;
-  return `${turnDirection(previous, here, next) || 'Continue'} toward ${label}`;
-}
-function getDirections(path: RoutePath | undefined, legs: WalkingLeg[]): DirectionsData | null {
-  if (state.arrived || path?.nodes.length === 1) return {
-    step: '✓', title: 'Destination reached',
-    instruction: displayName(state.destination ? state.index.get(state.destination) : undefined),
-    details: 'You’ve confirmed your final checkpoint.', arrived: true,
-  };
-  if (!path || !legs.length) return null;
-  const step = state.crossed.length + 1;
-  return {
-    step, title: state.stale ? 'Last available instruction' : 'Next checkpoint',
-    instruction: instruction(path, legs[0]),
-    details: `${m(legs[0].meters)} · From ${displayName(state.current ? state.index.get(state.current) : undefined)}`,
-    stale: state.stale,
-    remaining: legs.slice(1).map((leg, index) => ({
-      step: step + index + 1, instruction: instruction(path, leg), length: m(leg.meters),
-    })),
-  };
-}
-
 function paint() {
   status();
   ui['checkpoint-link'].href = '/checkpoint.html' + (state.destination ? '?' + new URLSearchParams({ to: state.destination }) : '');
@@ -135,7 +106,7 @@ function paint() {
       : route.quiet.meters > route.shortest.meters ? 'Avoids busier aisles' : 'Weighted by simulated crowding',
   })) : [];
   routeRoot.render(React.createElement(RouteView, {
-    mounts, choices, directions: getDirections(path, legs), onChoose: chooseRoute, onAdvance: advance,
+    mounts, choices, directions: getDirections(path, legs, state), onChoose: chooseRoute, onAdvance: advance,
     map: {
       graph, nodes: index, edges, route, kind, current, origin, destination, stale, nextCheckpoint: legs[0]?.checkpoint,
       description: path
