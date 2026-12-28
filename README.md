@@ -100,3 +100,7 @@ node scripts/stress-40k.mjs --disposable --url http://127.0.0.1:7990
 ```
 
 The HTTP runner reports accepted and waiting attempts, gate and route distribution, aisle reservation limits, and cross-cookie isolation. It removes its own admitted rounds after the check. It does not claim that 40,000 people can fit in the market or that the demo represents certified venue capacity. When the game runs out of modeled aisle room, refusing a new route is a successful safety outcome.
+
+## SDLC and manual release
+
+See [the manual local release runbook](docs/manual-local-release.md) for CI, approval, and deployment. Nothing deploys automatically.
